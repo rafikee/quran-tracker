@@ -20,7 +20,12 @@
         "backgroundColor": "#ffffff"
       },
       "bundleIdentifier": "com.rafikee.qurantracker",
-      "buildNumber": "1"
+      "buildNumber": "2",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": false,
+      "entitlements": {}
     },
     "android": {
       "adaptiveIcon": {

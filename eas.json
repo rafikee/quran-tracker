@@ -13,7 +13,13 @@
       "channel": "preview"
     },
     "production": {
-      "channel": "production"
+      "channel": "production",
+      "ios": {
+        "buildConfiguration": "Release",
+        "simulator": false,
+        "autoIncrement": false,
+        "image": "latest"
+      }
     }
   },
   "submit": {
