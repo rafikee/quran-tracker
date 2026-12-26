@@ -13,7 +13,10 @@ import { useTheme } from '@/lib/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ AmiriQuran_400Regular });
+  const [fontsLoaded, fontError] = useFonts({
+    AmiriQuran_400Regular,
+    UthmanicHafs: require('../../assets/fonts/UthmanicHafs1Ver18.ttf'),
+  });
   const hydrated = useStore((s) => s.hydrated);
   const theme = useTheme();
   const { rtl } = useI18n();

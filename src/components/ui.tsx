@@ -44,7 +44,9 @@ export function Txt({ variant = 'body', color = 'text', center, style, ...rest }
         rtl && variant === 'label' && { letterSpacing: 0, fontSize: 14 },
         {
           color: theme[color] as string,
-          textAlign: center ? 'center' : rtl ? 'right' : 'left',
+          // 'auto' follows the writing direction set on the next line. A fixed
+          // 'right' is mirrored back to the left inside a right-to-left row.
+          textAlign: center ? 'center' : 'auto',
           writingDirection: rtl ? 'rtl' : 'ltr',
         },
         style,

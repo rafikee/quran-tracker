@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Txt } from '@/components/ui';
+import { MushafPage } from '@/components/MushafPage';
+import { Button, Segmented, Txt } from '@/components/ui';
 import { segKey } from '@/lib/engine';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
 import { arDigits, useI18n } from '@/lib/i18n';
@@ -23,6 +24,8 @@ import { useStore } from '@/lib/store';
 import { QURAN_FONT, radius, space, useTheme, type Theme } from '@/lib/theme';
 
 const END_OF_AYAH = '\u06DD';
+/** Text sizes for the flowing layout. The mushaf page sets its own size from the screen. */
+const SIZES = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
 
 type PageProps = {
   page: number;
@@ -107,6 +110,10 @@ export default function Reader() {
   const setPrefs = useStore((s) => s.set);
   const [hidden, setHidden] = useState(hideDefault);
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const layout = useStore((s) => s.readerLayout);
+  const [options, setOptions] = useState(false);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const sizeIndex = SIZES.reduce((best, v, i) => (Math.abs(v - fontScale) < Math.abs(SIZES[best] - fontScale) ? i : best), 0);
   const [current, setCurrent] = useState(startPage);
   const list = useRef<FlatList<number>>(null);
 
@@ -116,6 +123,14 @@ export default function Reader() {
       deactivateKeepAwake('reader').catch(() => {});
     };
   }, []);
+
+  // The reader can be handed new pages while it is open (a link from the widget, say).
+  const range = `${from}-${to}-${startPage}`;
+  const [seenRange, setSeenRange] = useState(range);
+  if (range !== seenRange) {
+    setSeenRange(range);
+    setCurrent(startPage);
+  }
 
   const onPeek = useCallback((i: number) => setRevealed((r) => ({ ...r, [i]: !r[i] })), []);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -134,7 +149,7 @@ export default function Reader() {
   const surahsHere = [...new Set(segmentsByPage[current].map((i) => meta.segments[i].s))];
   const title = surahsHere.length > 2
     ? `${i18n.surahName(surahsHere[0])} – ${i18n.surahName(surahsHere[surahsHere.length - 1])}`
-    : surahsHere.map(i18n.surahName).join(' · ');
+    : surahsHere.map(i18n.surahName).join(i18n.sep);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.page, direction: i18n.rtl ? 'rtl' : 'ltr' }}>
@@ -149,55 +164,131 @@ export default function Reader() {
             {title}
           </Txt>
           <Txt variant="small" color="textSoft" center>
-            {t.page(i18n.n(current))} · {t.juz(i18n.n(juzOfPage(current)))}
+            {t.page(i18n.n(current))}
+            {i18n.sep}
+            {t.juz(i18n.n(juzOfPage(current)))}
           </Txt>
         </View>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hidden }}
-          hitSlop={12}
-          onPress={() => {
-            setHidden(!hidden);
-            setRevealed({});
-            setPrefs({ hideText: !hidden });
-          }}
-          style={[styles.barSide, { alignItems: 'flex-end' }]}>
-          <Txt variant="bodyBold" color="accent">
-            {hidden ? t.show : t.hide}
-          </Txt>
-        </Pressable>
+        <View style={[styles.barSide, styles.barEnd]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.textOptions}
+            accessibilityState={{ expanded: options }}
+            hitSlop={8}
+            onPress={() => setOptions(!options)}
+            style={styles.barButton}>
+            <Txt variant="bodyBold" color="accent">
+              {i18n.rtl ? 'أ' : 'Aa'}
+            </Txt>
+          </Pressable>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: hidden }}
+            hitSlop={8}
+            onPress={() => {
+              setHidden(!hidden);
+              setRevealed({});
+              setPrefs({ hideText: !hidden });
+            }}
+            style={styles.barButton}>
+            <Txt variant="bodyBold" color="accent">
+              {hidden ? t.show : t.hide}
+            </Txt>
+          </Pressable>
+        </View>
       </View>
 
       {/* The mushaf turns right to left whatever the app language. */}
-      <FlatList
-        ref={list}
-        style={{ flex: 1, direction: 'ltr' }}
-        data={pages}
-        horizontal
-        inverted
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(p) => String(p)}
-        initialNumToRender={1}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-        initialScrollIndex={startPage - from}
-        extraData={[hidden, revealed, theme, fontScale]}
-        renderItem={({ item }) => (
-          <Page
-            page={item}
-            width={width}
-            theme={theme}
-            fontSize={Math.round(25 * fontScale)}
-            hidden={hidden}
-            revealed={revealed}
-            onPeek={onPeek}
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          if (w !== area.width || h !== area.height) setArea({ width: w, height: h });
+        }}>
+        {area.height > 0 && (
+          <FlatList
+            ref={list}
+            style={{ flex: 1, direction: 'ltr' }}
+            data={pages}
+            horizontal
+            inverted
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(p) => String(p)}
+            initialNumToRender={1}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+            initialScrollIndex={startPage - from}
+            extraData={[hidden, revealed, theme, fontScale, layout, area]}
+            renderItem={({ item }) =>
+              layout === 'mushaf' ? (
+                <MushafPage
+                  page={item}
+                  width={width}
+                  height={area.height}
+                  theme={theme}
+                  hidden={hidden}
+                  revealed={revealed}
+                  onPeek={onPeek}
+                />
+              ) : (
+                <Page
+                  page={item}
+                  width={width}
+                  theme={theme}
+                  fontSize={Math.round(25 * fontScale)}
+                  hidden={hidden}
+                  revealed={revealed}
+                  onPeek={onPeek}
+                />
+              )
+            }
           />
         )}
-      />
+        {options && (
+          <View style={[styles.options, styles.optionsOver, { backgroundColor: theme.card, borderBottomColor: theme.line }]}>
+            <Txt variant="label" color="textSoft">
+              {t.layout}
+            </Txt>
+            <Segmented
+              value={layout}
+              onChange={(v) => setPrefs({ readerLayout: v })}
+              options={[
+                { value: 'mushaf', label: t.layoutMushaf },
+                { value: 'flow', label: t.layoutFlow },
+              ]}
+            />
+            {layout === 'mushaf' ? (
+              <Txt variant="small" color="textSoft">
+                {t.layoutMushafHint}
+              </Txt>
+            ) : (
+              <View style={styles.sizeRow}>
+                <Txt style={{ flex: 1 }}>{t.textSize}</Txt>
+                <Button
+                  kind="soft"
+                  label="−"
+                  accessibilityLabel={t.smaller}
+                  disabled={sizeIndex === 0}
+                  onPress={() => setPrefs({ fontScale: SIZES[sizeIndex - 1] })}
+                  style={styles.sizeButton}
+                />
+                <Button
+                  kind="soft"
+                  label="+"
+                  accessibilityLabel={t.larger}
+                  disabled={sizeIndex === SIZES.length - 1}
+                  onPress={() => setPrefs({ fontScale: SIZES[sizeIndex + 1] })}
+                  style={styles.sizeButton}
+                />
+              </View>
+            )}
+          </View>
+        )}
+      </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.m, borderTopColor: theme.line }]}>
         {hidden && (
@@ -240,7 +331,18 @@ const styles = StyleSheet.create({
     paddingBottom: space.s,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  barSide: { width: 72, minHeight: 44, justifyContent: 'center' },
+  barSide: { width: 104, minHeight: 44, justifyContent: 'center' },
+  barEnd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.l },
+  barButton: { minHeight: 44, justifyContent: 'center' },
+  options: {
+    paddingHorizontal: space.xl,
+    paddingVertical: space.l,
+    gap: space.m,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  optionsOver: { position: 'absolute', top: 0, left: 0, right: 0 },
+  sizeRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  sizeButton: { minHeight: 44, minWidth: 56, paddingHorizontal: space.l },
   barTitle: { flex: 1 },
   page: {
     paddingHorizontal: space.xl,

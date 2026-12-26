@@ -29,9 +29,9 @@ export function PortionRow({ portion, last, today, onOpen, onToggle, onLongPress
   const title = i18n.portionTitle(portion);
   const when = i18n.ago(last, today);
   // The state is always in words too, never in colour alone.
-  const state = status === 'fresh' || status === 'new' ? '' : ` · ${i18n.t[status]}`;
+  const state = status === 'fresh' || status === 'new' ? '' : `${i18n.sep}${i18n.t[status]}`;
   const sub = i18n.portionSub(portion);
-  const detail = `${sub ? `${sub} · ` : ''}${when}${state}`;
+  const detail = `${sub ? `${sub}${i18n.sep}` : ''}${when}${state}`;
   return (
     <View style={styles.row}>
       <Pressable

@@ -29,6 +29,8 @@ type State = {
   /** Reader: start with the text hidden, for reciting from memory. */
   hideText: boolean;
   fontScale: number;
+  /** Reader: the printed mushaf page line for line, or text that flows and can be resized. */
+  readerLayout: 'mushaf' | 'flow';
   /** Not saved. Lets the last marking be undone. */
   undo: Undo | null;
 
@@ -38,7 +40,7 @@ type State = {
   unmark: (segs: number[]) => void;
   undoLast: () => void;
   clearUndo: () => void;
-  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'onboarded'>>) => void;
+  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'readerLayout' | 'onboarded'>>) => void;
   reset: () => void;
 };
 
@@ -54,6 +56,7 @@ const defaults = {
   reminder: { on: false, hour: 20, minute: 0 },
   hideText: false,
   fontScale: 1,
+  readerLayout: 'mushaf' as 'mushaf' | 'flow',
 };
 
 export const useStore = create<State>()(

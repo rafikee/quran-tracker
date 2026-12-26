@@ -8,7 +8,8 @@ import { Screen, TAB_BAR_SPACE, screenStyles } from '@/components/Screen';
 import { Button, Card, Ring, Txt } from '@/components/ui';
 import { toBlocks, type Row } from '@/lib/blocks';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
-import { useI18n } from '@/lib/i18n';
+import { hijriLabel } from '@/lib/hijri';
+import { AR_NATIVE_DIGITS, useI18n } from '@/lib/i18n';
 import { openPortion } from '@/lib/nav';
 import { space, useTheme } from '@/lib/theme';
 
@@ -19,11 +20,12 @@ export default function Today() {
   const { plan, portions, today, pages, cycleDays } = useReview();
   const toggle = useToggleReviewed();
 
-  const date = new Date().toLocaleDateString(i18n.lang === 'ar' ? 'ar-EG' : 'en-US', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const now = new Date();
+  const date = now.toLocaleDateString(
+    i18n.lang === 'ar' ? (AR_NATIVE_DIGITS ? 'ar-EG' : 'ar-EG-u-nu-latn') : 'en-US',
+    { weekday: 'long', day: 'numeric', month: 'long' }
+  );
+  const hijri = hijriLabel(now, i18n.lang, i18n.n);
 
   if (portions.length === 0) {
     return (
@@ -80,7 +82,12 @@ export default function Today() {
           <Txt variant="label" color="textSoft">
             {date}
           </Txt>
-          <Txt variant="title" accessibilityRole="header">
+          {hijri && (
+            <Txt variant="label" color="textSoft">
+              {hijri}
+            </Txt>
+          )}
+          <Txt variant="title" accessibilityRole="header" style={{ marginTop: space.xs }}>
             {t.todayTitle}
           </Txt>
         </View>
@@ -98,10 +105,12 @@ export default function Today() {
           <View style={styles.heroText}>
             <Txt variant="heading">{complete ? t.complete : t.pagesLeft(i18n.amount(left))}</Txt>
             <Txt variant="small" color="textSoft">
-              {complete ? t.completeSub : t.aboutPerDay(i18n.amount(plan.dailyPages))}
+              {complete ? t.completeSub : t.perDay(i18n.amount(plan.dailyPages))}
             </Txt>
             <Txt variant="small" color="textFaint">
-              {i18n.amount(pages)} · {t.everyDays(i18n.days(cycleDays))}
+              {i18n.amount(pages)}
+              {i18n.sep}
+              {t.everyDays(i18n.days(cycleDays))}
             </Txt>
           </View>
         </Card>

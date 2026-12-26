@@ -14,9 +14,9 @@ export default function About() {
   const { t } = i18n;
   const insets = useSafeAreaInsets();
   const sources = [
-    { title: t.sourceText, body: t.sourceTextBody, link: 'https://tanzil.net' },
-    { title: t.sourceFont, body: t.sourceFontBody, link: 'https://github.com/aliftype/amiri' },
-    { title: t.sourcePages, body: t.sourcePagesBody, link: 'https://github.com/quran-center/quran-meta' },
+    { title: t.sourceText, body: t.sourceTextBody, links: ['https://tanzil.net'] },
+    { title: t.sourceFont, body: t.sourceFontBody, links: ['https://fonts.qurancomplex.gov.sa', 'https://github.com/aliftype/amiri'] },
+    { title: t.sourcePages, body: t.sourcePagesBody, links: ['https://quran.com', 'https://github.com/quran-center/quran-meta'] },
   ];
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, direction: i18n.rtl ? 'rtl' : 'ltr' }}>
@@ -42,7 +42,7 @@ export default function About() {
           </Txt>
         </Pressable>
         <Txt variant="title" accessibilityRole="header">
-          Muraja3a
+          {i18n.rtl ? 'مراجعة' : 'Muraja3a'}
         </Txt>
         <Txt color="textSoft">{t.aboutIntro}</Txt>
         {sources.map((s) => (
@@ -51,11 +51,13 @@ export default function About() {
             <Txt variant="small" color="textSoft">
               {s.body}
             </Txt>
-            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(s.link)} hitSlop={8}>
-              <Txt variant="small" color="accent">
-                {s.link.replace('https://', '')}
-              </Txt>
-            </Pressable>
+            {s.links.map((link) => (
+              <Pressable key={link} accessibilityRole="link" onPress={() => Linking.openURL(link)} hitSlop={6}>
+                <Txt variant="small" color="accent">
+                  {link.replace('https://', '')}
+                </Txt>
+              </Pressable>
+            ))}
           </Card>
         ))}
       </ScrollView>

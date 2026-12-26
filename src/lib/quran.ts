@@ -11,6 +11,20 @@ export function getVerses(): string[] {
   return verses;
 }
 
+/** One printed line: a surah heading, a basmala, or words with the verse each group belongs to. */
+export type MushafLine =
+  | ['s', number]
+  | ['b']
+  | ['t', number, number, ...[number, string][]];
+export type Mushaf = { basmala: string; basmalaWidth: number; pages: (MushafLine[] | null)[] };
+
+// The Madinah mushaf line by line (1.7 MB), also loaded only when first needed.
+let mushaf: Mushaf | null = null;
+export function getMushaf(): Mushaf {
+  if (!mushaf) mushaf = require('@/data/mushaf-lines.json') as Mushaf;
+  return mushaf;
+}
+
 /** Segment indexes on each page (index 1 to 604). */
 export const segmentsByPage: number[][] = (() => {
   const pages: number[][] = Array.from({ length: 605 }, () => []);

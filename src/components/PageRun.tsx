@@ -40,8 +40,8 @@ export function PageRun({ rows, today }: { rows: Row[]; today: string }) {
       worst = r;
   }
   const worstStatus = statusOf(worst.last, today, cycleDays);
-  const state = worstStatus === 'fresh' || worstStatus === 'new' ? '' : ` · ${t[worstStatus]}`;
-  const detail = allDone ? `${range} · ${t.today}` : `${range} · ${i18n.ago(worst.last, today)}${state}`;
+  const state = worstStatus === 'fresh' || worstStatus === 'new' ? '' : `${i18n.sep}${t[worstStatus]}`;
+  const detail = allDone ? `${range}${i18n.sep}${t.today}` : `${range}${i18n.sep}${i18n.ago(worst.last, today)}${state}`;
 
   return (
     <View style={styles.wrap}>

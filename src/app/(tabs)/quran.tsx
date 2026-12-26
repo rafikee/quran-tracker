@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { ActionSheet, UndoToast } from '@/components/Overlays';
 import { PageRun } from '@/components/PageRun';
@@ -50,13 +50,29 @@ export default function MyQuran() {
 
   const header = (
     <View style={styles.header}>
-      <Txt variant="title" accessibilityRole="header">
-        {t.tabQuran}
-      </Txt>
+      <View style={styles.titleRow}>
+        <Txt variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+          {t.tabQuran}
+        </Txt>
+        {portions.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.edit}: ${t.memorized}`}
+            hitSlop={10}
+            onPress={() => router.push('/setup')}
+            style={({ pressed }) => [styles.edit, { backgroundColor: theme.accentSoft }, pressed && { opacity: 0.6 }]}>
+            <Txt variant="small" color="accent" style={{ fontWeight: '600' }}>
+              {t.edit}
+            </Txt>
+          </Pressable>
+        )}
+      </View>
       {portions.length > 0 && (
         <>
           <Txt variant="small" color="textSoft">
-            {i18n.amount(pages)} · {t.everyDays(i18n.days(cycleDays))}
+            {i18n.amount(pages)}
+            {i18n.sep}
+            {t.everyDays(i18n.days(cycleDays))}
           </Txt>
           {/* How fresh the whole of it is, by share of pages. */}
           <View style={[styles.meter, { backgroundColor: theme.cardAlt }]} accessible={false}>
@@ -124,7 +140,7 @@ export default function MyQuran() {
       />
       <UndoToast bottom={TAB_BAR_SPACE} />
       <ActionSheet
-        title={picked ? [i18n.portionTitle(picked.portion), i18n.portionSub(picked.portion)].filter(Boolean).join(' · ') : null}
+        title={picked ? [i18n.portionTitle(picked.portion), i18n.portionSub(picked.portion)].filter(Boolean).join(i18n.sep) : null}
         onClose={() => setPicked(null)}
         actions={
           picked
@@ -143,6 +159,8 @@ export default function MyQuran() {
 
 const styles = StyleSheet.create({
   header: { paddingTop: space.l, gap: space.s },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  edit: { minHeight: 36, paddingHorizontal: space.l, borderRadius: 18, justifyContent: 'center' },
   meter: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginTop: space.s },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.l },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

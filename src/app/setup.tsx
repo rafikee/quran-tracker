@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, CheckCircle, Segmented, Txt } from '@/components/ui';
+import { Button, Card, CheckCircle, Chevron, Segmented, Txt } from '@/components/ui';
 import { segKey, type Mode } from '@/lib/engine';
 import { useI18n } from '@/lib/i18n';
 import { meta } from '@/lib/quran';
@@ -22,7 +22,14 @@ const groups = (() => {
     surah[g.s].keys.push(segKey(g));
     surah[g.s].size += g.w;
   }
-  return { juz, surah, all: meta.segments.map(segKey) };
+  const page: { keys: string[] }[] = Array.from({ length: 605 }, () => ({ keys: [] }));
+  // A page belongs to the juz it opens in.
+  const juzPages: number[][] = Array.from({ length: 31 }, () => []);
+  for (const g of meta.segments) {
+    if (page[g.p].keys.length === 0) juzPages[g.j].push(g.p);
+    page[g.p].keys.push(segKey(g));
+  }
+  return { juz, surah, page, juzPages, all: meta.segments.map(segKey) };
 })();
 
 /** Choose what is memorized, how to review it and how often. Also the first-run screen. */
@@ -37,7 +44,9 @@ export default function Setup() {
   const cycleDays = useStore((s) => s.cycleDays);
   const onboarded = useStore((s) => s.onboarded);
   const set = useStore((s) => s.set);
-  const [view, setView] = useState<'juz' | 'surah'>('juz');
+  const [view, setView] = useState<'juz' | 'surah' | 'page'>('juz');
+  // In the page view, the one juz whose pages are showing.
+  const [openJuz, setOpenJuz] = useState(0);
 
   const pages = useMemo(
     () => meta.segments.reduce((n, g) => (memorized[segKey(g)] ? n + g.w : n), 0),
@@ -65,6 +74,7 @@ export default function Setup() {
           options={[
             { value: 'juz', label: t.byJuz },
             { value: 'surah', label: t.bySurah },
+            { value: 'page', label: t.byPage },
           ]}
         />
 
@@ -98,6 +108,64 @@ export default function Setup() {
               );
             })}
           </View>
+        ) : view === 'page' ? (
+          <Card style={{ paddingVertical: space.xs }}>
+            {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => {
+              const list = groups.juzPages[j];
+              const picked = list.filter((p) => share(groups.page[p].keys) === 1).length;
+              const open = openJuz === j;
+              return (
+                <View key={j} style={j > 1 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    onPress={() => setOpenJuz(open ? 0 : j)}
+                    style={styles.surah}>
+                    <View style={{ flex: 1 }}>
+                      <Txt variant="bodyBold">{t.juz(i18n.n(j))}</Txt>
+                      <Txt variant="small" color="textSoft">
+                        {t.pages(i18n.n(list[0]), i18n.n(list[list.length - 1]))}
+                        {picked > 0 ? `${i18n.sep}${t.selected(i18n.amount(picked))}` : ''}
+                      </Txt>
+                    </View>
+                    <View style={{ transform: [{ rotate: open ? (i18n.rtl ? '-90deg' : '90deg') : '0deg' }] }}>
+                      <Chevron color={theme.textFaint} />
+                    </View>
+                  </Pressable>
+                  {open && (
+                    <View style={styles.pageGrid}>
+                      {list.map((p) => {
+                        const part = share(groups.page[p].keys);
+                        const full = part === 1;
+                        return (
+                          <Pressable
+                            key={p}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: full ? true : part > 0 ? 'mixed' : false }}
+                            accessibilityLabel={t.page(i18n.n(p))}
+                            onPress={() => flip(groups.page[p].keys)}
+                            style={({ pressed }) => [
+                              styles.pageCell,
+                              {
+                                backgroundColor: full ? theme.accent : part > 0 ? theme.accentSoft : theme.cardAlt,
+                                opacity: pressed ? 0.7 : 1,
+                              },
+                            ]}>
+                            <Txt
+                              variant="small"
+                              center
+                              style={{ fontWeight: '600', color: full ? theme.onAccent : part > 0 ? theme.accent : theme.text }}>
+                              {i18n.n(p)}
+                            </Txt>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </Card>
         ) : (
           <Card style={{ paddingVertical: space.xs }}>
             {meta.surahs.map((s, i) => {
@@ -162,7 +230,7 @@ export default function Setup() {
           />
           <Txt variant="small" color="textSoft">
             {i18n.days(cycleDays)}
-            {pages > 0 ? ` · ${t.aboutPerDay(i18n.amount(pages / cycleDays))}` : ''}
+            {pages > 0 ? `${i18n.sep}${t.perDay(i18n.amount(pages / cycleDays))}` : ''}
           </Txt>
         </View>
       </ScrollView>
@@ -205,6 +273,8 @@ const styles = StyleSheet.create({
   },
   surah: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   surahNumber: { width: 30 },
+  pageGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingBottom: space.l },
+  pageCell: { minWidth: 46, height: 44, paddingHorizontal: space.s, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   quick: { flexDirection: 'row', gap: space.m },
   quickButton: { flex: 1, minHeight: 44 },
   footer: {

@@ -39,7 +39,7 @@ function widgetProps(day: string): WirdWidgetProps {
     done,
     total: plan.items.length,
     status: portions.length === 0 ? i18n.t.emptyTitle : next ? i18n.t.pagesLeft(i18n.amount(left)) : i18n.t.complete,
-    next: next ? [i18n.portionTitle(next.portion), i18n.portionSub(next.portion)].filter(Boolean).join(' · ') : '',
+    next: next ? [i18n.portionTitle(next.portion), i18n.portionSub(next.portion)].filter(Boolean).join(i18n.sep) : '',
   };
 }
 

@@ -27,7 +27,7 @@ const WirdWidget = (props: WirdWidgetProps, env: WidgetEnvironment) => {
   const count = `${props.done}/${props.total}`;
 
   if (env.widgetFamily === 'accessoryInline') {
-    return <Text>{props.next ? `${count} · ${props.next}` : props.status}</Text>;
+    return <Text>{props.next ? `${count}  ${props.next}` : props.status}</Text>;
   }
 
   if (env.widgetFamily === 'accessoryCircular') {

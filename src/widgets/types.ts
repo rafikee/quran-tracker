@@ -1,6 +1,6 @@
 /** What the app hands to the home screen widget. All text is already in the person's language. */
 export type WirdWidgetProps = {
-  /** "Today's wird" */
+  /** "Today's review" */
   title: string;
   /** Portions reviewed today, and portions planned for today. */
   done: number;

@@ -57,3 +57,5 @@ export const statusColor = (t: Theme, s: Status) => t[s];
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
 export const radius = { s: 10, m: 16, l: 24 } as const;
 export const QURAN_FONT = 'AmiriQuran_400Regular';
+/** The King Fahd Complex's Hafs typeface, used for the line-by-line mushaf page. */
+export const MUSHAF_FONT = 'UthmanicHafs';

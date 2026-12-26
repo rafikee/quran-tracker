@@ -19,7 +19,7 @@ const WirdWidget = (props: WirdWidgetProps, env: WidgetEnvironment) => {
   return (
     <Column modifiers={[fillMaxSize(), background(dark ? '#1A1E1B' : '#FBF8F0'), cornerRadius(24), paddingAll(16)]}>
       <Text color={soft} maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>
-        {`${props.title} · ${props.done}/${props.total}`}
+        {`${props.title}  ${props.done}/${props.total}`}
       </Text>
       <Spacer modifiers={[height(6)]} />
       <Text color={text} maxLines={2} style={{ fontSize: 17, fontWeight: 'bold' }}>
