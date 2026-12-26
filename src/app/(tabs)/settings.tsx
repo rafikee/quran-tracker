@@ -51,8 +51,13 @@ export default function Settings() {
 
   const locale = i18n.lang === 'ar' ? (AR_NATIVE_DIGITS ? 'ar-EG' : 'ar-EG-u-nu-latn') : 'en-US';
   const at = (h: number, m: number) => new Date(2000, 0, 1, h, m);
-  const hourLabel = (h: number) => at(h, 0).toLocaleTimeString(locale, { hour: 'numeric' });
-  const timeLabel = at(reminder.hour, reminder.minute).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  // The numbering-system tag is not always honoured, so the digits are also mapped by hand.
+  const digits = (text: string) =>
+    AR_NATIVE_DIGITS ? text : text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const hourLabel = (h: number) => digits(at(h, 0).toLocaleTimeString(locale, { hour: 'numeric' }));
+  const timeLabel = digits(
+    at(reminder.hour, reminder.minute).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
+  );
   const setTime = (d?: Date) => d && changeReminder({ ...reminder, hour: d.getHours(), minute: d.getMinutes() });
 
   const hint = mode === 'page' ? t.modePageHint : mode === 'surah' ? t.modeSurahHint : t.modeJuzHint;
@@ -125,7 +130,7 @@ export default function Settings() {
                       if (process.env.EXPO_OS === 'android') setPicking(false);
                     }}
                     onDismiss={() => setPicking(false)}
-                    locale={i18n.lang === 'ar' ? (AR_NATIVE_DIGITS ? 'ar_EG' : 'ar_EG@numbers=latn') : 'en_US'}
+                    locale={i18n.lang === 'ar' ? (AR_NATIVE_DIGITS ? 'ar_EG' : 'ar_AE') : 'en_US'}
                     themeVariant={theme.dark ? 'dark' : 'light'}
                     accentColor={theme.accent}
                     style={{ alignSelf: 'stretch', height: 190, direction: 'ltr' }}

@@ -117,7 +117,7 @@ const ar: typeof en = {
   reviewedToday: 'رُوجع اليوم',
   reviewMore: 'مراجعة المزيد',
   page: (n) => `صفحة ${n}`,
-  pages: (a, b) => `الصفحات ${a}–${b}`,
+  pages: (a, b) => `الصفحات ${a} إلى ${b}`,
   pageCount: (n, one) => (one ? 'صفحة واحدة' : `${n} صفحة`),
   juz: (n) => `الجزء ${n}`,
   juzCount: (n) => `${n} جزء`,
@@ -131,7 +131,7 @@ const ar: typeof en = {
   new: 'جديد',
   marked: 'تمت المراجعة',
   undo: 'تراجع',
-  markReviewed: 'تمت المراجعة',
+  markReviewed: 'تأكيد المراجعة',
   reviewed: 'رُوجع',
   reviewedOn: 'آخر مراجعة',
   setToday: 'رُوجع اليوم',
@@ -214,7 +214,7 @@ export function resolveLang(setting: 'system' | Lang): Lang {
 }
 
 /** Arabic interface numerals: true for ١٢٣, false for 123. The mushaf itself always uses ١٢٣. */
-export const AR_NATIVE_DIGITS = true;
+export const AR_NATIVE_DIGITS = false;
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arDigits = (n: number | string) =>
   String(n).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
