@@ -68,6 +68,24 @@ test('portions: three ways of grouping the same segments', () => {
   assert.equal(ikhlas[0].kind, 'surah');
 });
 
+test('portions: a page shared by two long surahs is listed once, under the first', () => {
+  // Page 515 holds the end of Al-Fath (48) and the start of Al-Hujurat (49).
+  const byPage = buildPortions(meta, juz(26), 'page');
+  const on515 = byPage.filter((p) => p.firstPage <= 515 && 515 <= p.lastPage);
+  assert.equal(on515.length, 1);
+  assert.equal(on515[0].surah, 48);
+  assert.deepEqual([...new Set(on515[0].segs.map((i) => meta.segments[i].s))], [48, 49]);
+  assert.ok(Math.abs(on515[0].size - 1) < 0.01);
+  const hujurat = byPage.filter((p) => p.surah === 49);
+  assert.equal(hujurat[0].firstPage, 516);
+  // No page number repeats among the page-by-page portions anywhere in the Quran.
+  const pages = buildPortions(meta, everything, 'page').filter((p) => p.kind === 'page').map((p) => p.firstPage);
+  assert.equal(new Set(pages).size, pages.length);
+  // Someone who memorized only Al-Hujurat still gets its first verses, on page 515.
+  const only49 = Object.fromEntries(meta.segments.filter((g) => g.s === 49).map((g) => [segKey(g), true]));
+  assert.equal(buildPortions(meta, only49, 'page')[0].firstPage, 515);
+});
+
 test('marking a juz reviewed also updates its surahs and pages', () => {
   const mem = juz(30);
   const reviews: Record<string, string> = {};

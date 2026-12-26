@@ -75,7 +75,8 @@ export function surahSizes(meta: QuranMeta): number[] {
 
 /**
  * Group the memorized segments into the portions the person reviews.
- * - page: long surahs go page by page, short surahs stay whole.
+ * - page: long surahs go page by page, short surahs stay whole. A page shared
+ *   by two long surahs is one portion under the first of them.
  * - surah: every surah is one portion.
  * - juz: every juz is one portion (only its memorized part).
  */
@@ -98,7 +99,10 @@ export function buildPortions(
       id = `s${g.s}`;
       kind = 'surah';
     } else {
-      id = `s${g.s}p${g.p}`;
+      // One portion per mushaf page. Where a long surah ends and the next
+      // begins on the same page, the page is one portion, listed under the
+      // surah that comes first on it, so no page is ever shown twice.
+      id = `p${g.p}`;
       kind = 'page';
     }
     let p = groups.get(id);

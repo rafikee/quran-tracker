@@ -14,7 +14,8 @@ const en = {
   complete: "Today's review is done",
   completeSub: 'Anything more you review still counts.',
   upNext: 'To review',
-  reviewedToday: 'Reviewed today',
+  reviewedToday: 'Done today',
+  doneOf: (a: string, b: string) => `${a} of ${b} done`,
   reviewMore: 'Review more',
   page: (n: string) => `Page ${n}`,
   pages: (a: string, b: string) => `Pages ${a}–${b}`,
@@ -113,8 +114,9 @@ const ar: typeof en = {
   ofPages: (a, b) => `${a} من ${b}`,
   complete: 'أتممت وِرد اليوم',
   completeSub: 'أي مراجعة إضافية تُحسب لك.',
-  upNext: 'للمراجعة اليوم',
-  reviewedToday: 'رُوجع اليوم',
+  upNext: 'المتبقي',
+  reviewedToday: 'تمّت اليوم',
+  doneOf: (a, b) => `أنجزت ${a} من ${b}`,
   reviewMore: 'مراجعة المزيد',
   page: (n) => `صفحة ${n}`,
   pages: (a, b) => `الصفحات ${a} إلى ${b}`,
@@ -219,6 +221,13 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arDigits = (n: number | string) =>
   String(n).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
 
+const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
 export type I18n = {
   lang: Lang;
   rtl: boolean;
@@ -229,6 +238,10 @@ export type I18n = {
   sep: string;
   /** A page amount such as "12 pages", rounded to whole pages. */
   amount: (pages: number) => string;
+  /** "6 pages left", for a whole number of pages. */
+  left: (pages: number) => string;
+  /** "Saturday, Dec 26", written out by hand so the digits never depend on the phone. */
+  gregorian: (date: Date) => string;
   surahName: (surah: number) => string;
   portionTitle: (p: Portion) => string;
   portionSub: (p: Portion) => string;
@@ -263,6 +276,15 @@ export function makeI18n(lang: Lang): I18n {
     n,
     sep: lang === 'ar' ? '، ' : ' · ',
     amount,
+    left: (pages) => {
+      if (lang !== 'ar') return t.pagesLeft(amount(pages));
+      // The verb agrees with one page and with two; from three up it stays as it is.
+      return pages === 1 || pages === 2 ? `بقيت ${amount(pages)}` : t.pagesLeft(amount(pages));
+    },
+    gregorian: (date) =>
+      lang === 'ar'
+        ? `${DAYS_AR[date.getDay()]} ${n(date.getDate())} ${MONTHS_AR[date.getMonth()]}`
+        : `${DAYS_EN[date.getDay()]}, ${MONTHS_EN[date.getMonth()]} ${n(date.getDate())}`,
     surahName,
     portionTitle: (p) =>
       p.kind === 'juz'

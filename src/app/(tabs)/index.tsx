@@ -2,29 +2,22 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { UndoToast } from '@/components/Overlays';
-import { PageRun } from '@/components/PageRun';
-import { PortionRow } from '@/components/PortionRow';
 import { Screen, TAB_BAR_SPACE, screenStyles } from '@/components/Screen';
+import { DoneRow, WaitingRow } from '@/components/TodayRows';
 import { Button, Card, Ring, Txt } from '@/components/ui';
 import { toBlocks, type Row } from '@/lib/blocks';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
 import { hijriLabel } from '@/lib/hijri';
-import { AR_NATIVE_DIGITS, useI18n } from '@/lib/i18n';
-import { openPortion } from '@/lib/nav';
+import { useI18n } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 
 export default function Today() {
   const theme = useTheme();
   const i18n = useI18n();
   const { t } = i18n;
-  const { plan, portions, today, pages, cycleDays } = useReview();
-  const toggle = useToggleReviewed();
+  const { plan, portions, today } = useReview();
 
   const now = new Date();
-  const date = now.toLocaleDateString(
-    i18n.lang === 'ar' ? (AR_NATIVE_DIGITS ? 'ar-EG' : 'ar-EG-u-nu-latn') : 'en-US',
-    { weekday: 'long', day: 'numeric', month: 'long' }
-  );
   const hijri = hijriLabel(now, i18n.lang, i18n.n);
 
   if (portions.length === 0) {
@@ -44,13 +37,16 @@ export default function Today() {
     );
   }
 
-  const left = Math.max(0, plan.plannedPages - plan.donePages);
   const complete = plan.items.length > 0 && plan.items.every((x) => x.done);
-  const progress = plan.plannedPages > 0 ? plan.donePages / plan.plannedPages : 0;
+  // The card counts whole pages, and its three numbers always agree.
+  const planned = Math.max(1, Math.round(plan.plannedPages));
+  let donePages = complete ? planned : Math.min(planned, Math.round(plan.donePages));
+  if (!complete && donePages >= planned) donePages = planned - 1;
+  const left = planned - donePages;
   const waiting = plan.items.filter((x) => !x.done);
   const finished = plan.items.filter((x) => x.done);
 
-  const section = (title: string, rows: Row[]) => (
+  const section = (title: string, rows: Row[], done: boolean) => (
     <View>
       <Txt variant="label" color="textSoft" style={styles.section}>
         {title}
@@ -58,17 +54,7 @@ export default function Today() {
       <Card style={styles.list}>
         {toBlocks(rows).map((block, i) => (
           <View key={block.key} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line }}>
-            {block.run ? (
-              <PageRun rows={block.run} today={today} />
-            ) : (
-              <PortionRow
-                portion={block.row!.portion}
-                last={block.row!.last}
-                today={today}
-                onOpen={() => openPortion(block.row!.portion)}
-                onToggle={() => toggle(block.row!.portion.segs, block.row!.last !== null && block.row!.last >= today)}
-              />
-            )}
+            {done ? <DoneRow block={block} /> : <WaitingRow block={block} today={today} />}
           </View>
         ))}
       </Card>
@@ -78,45 +64,40 @@ export default function Today() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={[screenStyles.content, { paddingBottom: TAB_BAR_SPACE + 72 }]}>
-        <View>
-          <Txt variant="label" color="textSoft">
-            {date}
-          </Txt>
-          {hijri && (
-            <Txt variant="label" color="textSoft">
-              {hijri}
-            </Txt>
-          )}
-          <Txt variant="title" accessibilityRole="header" style={{ marginTop: space.xs }}>
+        <View style={styles.header}>
+          <Txt
+            variant="title"
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={{ flex: 1 }}>
             {t.todayTitle}
           </Txt>
+          <View style={styles.dates}>
+            <Txt variant="small" color="textSoft">
+              {i18n.gregorian(now)}
+            </Txt>
+            {hijri && (
+              <Txt variant="small" color="textSoft">
+                {hijri}
+              </Txt>
+            )}
+          </View>
         </View>
 
         <Card style={styles.hero}>
-          <Ring progress={progress}>
-            <Txt variant="title" center style={{ fontSize: 30 }}>
-              {i18n.n(finished.length)}
-              <Txt variant="heading" color="textFaint">
-                {' / '}
-                {i18n.n(plan.items.length)}
-              </Txt>
-            </Txt>
-          </Ring>
           <View style={styles.heroText}>
-            <Txt variant="heading">{complete ? t.complete : t.pagesLeft(i18n.amount(left))}</Txt>
+            <Txt variant="heading">{complete ? t.complete : i18n.left(left)}</Txt>
             <Txt variant="small" color="textSoft">
-              {complete ? t.completeSub : t.perDay(i18n.amount(plan.dailyPages))}
-            </Txt>
-            <Txt variant="small" color="textFaint">
-              {i18n.amount(pages)}
-              {i18n.sep}
-              {t.everyDays(i18n.days(cycleDays))}
+              {t.doneOf(i18n.n(donePages), i18n.n(planned))}
             </Txt>
           </View>
+          <Ring progress={donePages / planned} size={52} stroke={7} />
         </Card>
 
-        {waiting.length > 0 && section(t.upNext, waiting)}
-        {finished.length > 0 && section(t.reviewedToday, finished)}
+        {waiting.length > 0 && section(t.upNext, waiting, false)}
+        {finished.length > 0 && section(t.reviewedToday, finished, true)}
 
         {complete && <Button kind="soft" label={t.reviewMore} onPress={() => router.push('/quran')} />}
       </ScrollView>
@@ -127,8 +108,10 @@ export default function Today() {
 
 const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.s },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.xl, padding: space.xl },
-  heroText: { flex: 1, gap: space.xs },
+  header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.m },
+  dates: { alignItems: 'flex-end', paddingBottom: 4 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingVertical: space.l, paddingHorizontal: space.xl },
+  heroText: { flex: 1, gap: 2 },
   section: { marginBottom: space.s, marginStart: space.xs },
   list: { paddingVertical: space.xs },
 });
