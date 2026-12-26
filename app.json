@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rafikee.qurantracker",
+      "appleTeamId": "X7EDXPQUNQ",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
