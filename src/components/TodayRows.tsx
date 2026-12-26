@@ -28,7 +28,7 @@ export function WaitingRow({ block, today }: { block: Block; today: string }) {
   const name = block.run ? i18n.surahName(portions[0].surah) : i18n.portionTitle(portions[0]);
 
   return (
-    <View style={styles.block}>
+    <View style={block.run && styles.block}>
       <View style={styles.head}>
         <Pressable
           accessibilityRole="button"
