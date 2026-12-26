@@ -183,6 +183,15 @@ export function CheckCircle({ on, size = 30 }: { on: boolean; size?: number }) {
   );
 }
 
+/** A bare tick, for the middle of a finished ring. */
+export function Tick({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 30 30">
+      <Path d="M8 15.5l4.6 4.6L22 10" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
 export function Chevron({ color, back }: { color: string; back?: boolean }) {
   const { rtl } = useI18n();
   // Points forward in the reading direction, or backward for "back".

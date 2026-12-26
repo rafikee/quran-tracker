@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import {
   buildPortions,
+  dayCounts,
   dayString,
   daysBetween,
   lastReviewed,
@@ -170,4 +171,24 @@ test('plan: always offers something, even with a tiny daily amount', () => {
   const portions = buildPortions(meta, juz(1), 'juz');
   const plan = planToday(meta, portions, {}, '2026-12-01', 30);
   assert.equal(plan.items.length, 1);
+});
+
+test('day counts are whole pages that add up', () => {
+  const portions = buildPortions(meta, juz(1, 28, 29, 30), 'page');
+  const reviews: Record<string, string> = {};
+  const today = '2026-12-26';
+  let plan = planToday(meta, portions, reviews, today, 7);
+  let c = dayCounts(plan);
+  assert.deepEqual([c.done, c.complete], [0, false]);
+  assert.equal(c.done + c.left, c.planned);
+  for (const item of plan.items.slice(0, 2))
+    for (const i of item.portion.segs) reviews[segKey(meta.segments[i])] = today;
+  plan = planToday(meta, portions, reviews, today, 7);
+  c = dayCounts(plan);
+  assert.equal(c.done, 2);
+  assert.equal(c.done + c.left, c.planned);
+  for (const item of plan.items) for (const i of item.portion.segs) reviews[segKey(meta.segments[i])] = today;
+  c = dayCounts(planToday(meta, portions, reviews, today, 7));
+  assert.deepEqual([c.left, c.complete], [0, true]);
+  assert.equal(c.done, c.planned);
 });

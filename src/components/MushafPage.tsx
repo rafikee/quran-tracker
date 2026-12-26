@@ -95,7 +95,8 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
             style={[
               styles.words,
               { gap, height: lineHeight - 8, alignItems: 'center' },
-              run.covered && { backgroundColor: theme.hidden, borderRadius: 6 },
+              // The typeface sits low in its line, so the bar is dropped to meet the verse markers.
+              run.covered && { backgroundColor: theme.hidden, borderRadius: 6, top: font * 0.2 },
             ]}>
             {run.words.map((w) => (
               <Text
@@ -108,6 +109,8 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
                   fontSize: font,
                   lineHeight,
                   color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
+                  // The verse marker is drawn a little larger without moving the words beside it.
+                  transform: w.end ? [{ scale: 1.22 }] : undefined,
                 }}>
                 {w.text}
               </Text>

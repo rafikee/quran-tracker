@@ -2,8 +2,9 @@ import DateTimePicker from '@expo/ui/community/datetime-picker';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { I18nManager, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/Overlays';
 import { Screen, TAB_BAR_SPACE, screenStyles } from '@/components/Screen';
 import { Card, Chevron, Segmented, Txt } from '@/components/ui';
 import type { Mode } from '@/lib/engine';
@@ -32,15 +33,15 @@ export default function Settings() {
   const theme = useTheme();
   const i18n = useI18n();
   const { t } = i18n;
-  const { cycleDays, mode } = useReview();
+  const { cycleDays, mode, pages } = useReview();
   const language = useStore((s) => s.language);
   const appearance = useStore((s) => s.appearance);
   const reminder = useStore((s) => s.reminder);
   const set = useStore((s) => s.set);
   const reset = useStore((s) => s.reset);
   const [denied, setDenied] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [erasing, setErasing] = useState(false);
 
   const changeReminder = async (next: typeof reminder) => {
     set({ reminder: next });
@@ -55,9 +56,9 @@ export default function Settings() {
   const digits = (text: string) =>
     AR_NATIVE_DIGITS ? text : text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const hourLabel = (h: number) => digits(at(h, 0).toLocaleTimeString(locale, { hour: 'numeric' }));
-  const timeLabel = digits(
-    at(reminder.hour, reminder.minute).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
-  );
+  // Written out by hand: "8:00 PM", and in Arabic "8:00 م".
+  const half = reminder.hour < 12 ? (i18n.lang === 'ar' ? 'ص' : 'AM') : i18n.lang === 'ar' ? 'م' : 'PM';
+  const timeLabel = `${i18n.n(reminder.hour % 12 || 12)}:${String(reminder.minute).padStart(2, '0')} ${half}`;
   const setTime = (d?: Date) => d && changeReminder({ ...reminder, hour: d.getHours(), minute: d.getMinutes() });
 
   const hint = mode === 'page' ? t.modePageHint : mode === 'surah' ? t.modeSurahHint : t.modeJuzHint;
@@ -90,14 +91,19 @@ export default function Settings() {
             onChange={(d) => set({ cycleDays: d })}
             options={CYCLES.map((d) => ({ value: d, label: i18n.n(d) }))}
           />
+          {pages > 0 && (
+            <Txt variant="small" color="textSoft">
+              {t.perDay(i18n.amount(pages / cycleDays))}
+            </Txt>
+          )}
         </Group>
 
         <Group title={t.reminder}>
           <Card style={styles.rowCard}>
             <View style={styles.row}>
-              <Txt style={{ flex: 1 }}>{t.reminder}</Txt>
+              <Txt style={{ flex: 1 }}>{t.reminderOn}</Txt>
               {/* Wrapped, because a bare Switch sits at the top of the row on iOS 26. */}
-              <View style={styles.switch}>
+              <View style={[styles.switch, i18n.rtl !== I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}>
                 <Switch
                   value={reminder.on}
                   onValueChange={(on) => changeReminder({ ...reminder, on })}
@@ -184,32 +190,27 @@ export default function Settings() {
           </Pressable>
         </Card>
 
-        <View style={{ gap: space.xs, paddingHorizontal: space.xs }}>
-          <Txt variant="label" color="textSoft">
-            {t.comingTitle}
-          </Txt>
-          <Txt variant="small" color="textSoft">
-            {t.comingBody}
-          </Txt>
-        </View>
-
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            if (!confirmReset) return setConfirmReset(true);
-            reset();
-            setConfirmReset(false);
-          }}
+          onPress={() => setErasing(true)}
           style={{ paddingVertical: space.m }}>
           <Txt center color="late">
-            {confirmReset ? t.resetConfirm : t.resetAll}
+            {t.resetAll}
           </Txt>
         </Pressable>
 
         <Txt variant="small" color="textFaint" center>
-          Muraja3a · {t.version} {Constants.expoConfig?.version ?? ''}
+          {i18n.rtl ? 'مراجعة' : 'Muraja3a'} · {t.version} {Constants.expoConfig?.version ?? ''}
         </Txt>
       </ScrollView>
+      <ConfirmDialog
+        visible={erasing}
+        title={t.eraseTitle}
+        body={t.eraseBody}
+        confirm={t.erase}
+        onConfirm={reset}
+        onClose={() => setErasing(false)}
+      />
     </Screen>
   );
 }

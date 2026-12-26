@@ -5,6 +5,7 @@ import {
   foregroundStyle,
   gaugeStyle,
   lineLimit,
+  multilineTextAlignment,
   tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -40,40 +41,47 @@ const WirdWidget = (props: WirdWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  const ring = (
-    <Gauge
-      value={progress}
-      currentValueLabel={<Text modifiers={[font({ size: 15, weight: 'bold', design: 'rounded' })]}>{count}</Text>}
-      modifiers={[gaugeStyle('circularCapacity'), tint(accent)]}
-    />
+  // The same picture as the card in the app: words at the start, the ring at
+  // the end, nothing written inside it. Arabic is laid out the other way round.
+  const side = props.rtl ? 'trailing' : 'leading';
+  const ring = <Gauge value={progress} modifiers={[gaugeStyle('circularCapacity'), tint(accent)]} />;
+  const title = (
+    <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(soft), lineLimit(1)]}>{props.title}</Text>
   );
-  const words = (
-    <VStack alignment="leading" spacing={2}>
-      <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(soft), lineLimit(1)]}>{props.title}</Text>
-      <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(2)]}>{props.status}</Text>
-      {props.next ? (
-        <Text modifiers={[font({ size: 13 }), foregroundStyle(soft), lineLimit(1)]}>{props.next}</Text>
-      ) : null}
-    </VStack>
+  const status = (
+    <Text modifiers={[font({ size: 17, weight: 'bold' }), lineLimit(2), multilineTextAlignment(side)]}>{props.status}</Text>
   );
+  const next = props.next ? (
+    <Text modifiers={[font({ size: 13 }), foregroundStyle(soft), lineLimit(1)]}>{props.next}</Text>
+  ) : null;
 
   if (env.widgetFamily === 'systemMedium') {
+    const words = (
+      <VStack alignment={side} spacing={3}>
+        {title}
+        {status}
+        {next}
+      </VStack>
+    );
     return (
       <HStack spacing={16} modifiers={[containerBackground(background, 'widget'), widgetURL('muraja3a://')]}>
-        {ring}
-        {words}
+        {props.rtl ? ring : words}
         <Spacer />
+        {props.rtl ? words : ring}
       </HStack>
     );
   }
 
   return (
-    <VStack alignment="leading" spacing={8} modifiers={[containerBackground(background, 'widget'), widgetURL('muraja3a://')]}>
+    <VStack alignment={side} spacing={6} modifiers={[containerBackground(background, 'widget'), widgetURL('muraja3a://')]}>
       <HStack>
-        {ring}
-        <Spacer />
+        {props.rtl ? ring : <Spacer />}
+        {props.rtl ? <Spacer /> : ring}
       </HStack>
-      {words}
+      <Spacer />
+      {title}
+      {status}
+      {next}
     </VStack>
   );
 };

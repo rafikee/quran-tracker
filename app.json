@@ -13,12 +13,13 @@
       "appleTeamId": "X7EDXPQUNQ",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#F7F4EC"
       },
       "package": "com.rafikee.qurantracker",
       "versionCode": 20
@@ -35,10 +36,11 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F7F4EC",
-          "image": "./assets/icon.png",
-          "imageWidth": 120,
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 150,
           "dark": {
-            "backgroundColor": "#101311"
+            "backgroundColor": "#101311",
+            "image": "./assets/splash-icon-dark.png"
           }
         }
       ],

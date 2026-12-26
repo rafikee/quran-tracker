@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import type { WirdWidgetProps } from '@/widgets/types';
 
-import { buildPortions, dayString, planToday } from './engine';
+import { buildPortions, dayCounts, dayString, planToday } from './engine';
 import { useToday } from './hooks';
 import { makeI18n, resolveLang } from './i18n';
 import { meta } from './quran';
@@ -31,15 +31,16 @@ function widgetProps(day: string): WirdWidgetProps {
   const i18n = makeI18n(resolveLang(s.language));
   const portions = buildPortions(meta, s.memorized, s.mode);
   const plan = planToday(meta, portions, s.reviews, day, s.cycleDays);
-  const done = plan.items.filter((x) => x.done).length;
   const next = plan.items.find((x) => !x.done);
-  const left = Math.max(0, plan.plannedPages - plan.donePages);
+  const { planned, done, left, complete } = dayCounts(plan);
   return {
     title: i18n.t.todayTitle,
-    done,
-    total: plan.items.length,
-    status: portions.length === 0 ? i18n.t.emptyTitle : next ? i18n.t.pagesLeft(i18n.amount(left)) : i18n.t.complete,
-    next: next ? [i18n.portionTitle(next.portion), i18n.portionSub(next.portion)].filter(Boolean).join(i18n.sep) : '',
+    // Whole pages, the same numbers the Today screen shows.
+    done: portions.length === 0 ? 0 : done,
+    total: portions.length === 0 ? 0 : planned,
+    status: portions.length === 0 ? i18n.t.emptyTitle : complete ? i18n.t.complete : i18n.left(left),
+    next: next && !complete ? i18n.portionTitle(next.portion) : '',
+    rtl: i18n.rtl,
   };
 }
 

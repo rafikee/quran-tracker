@@ -1,0 +1,4 @@
+The letter in the app icon and splash mark is drawn with Noto Sans Arabic Bold
+(Copyright 2022 The Noto Project Authors, https://github.com/notofonts/arabic),
+licensed under the SIL Open Font License 1.1. Only the rendered image is in the
+app; the font file itself is not shipped.

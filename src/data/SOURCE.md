@@ -9,7 +9,6 @@
 - sha256 of the source file: adaebb377c60eba1bab6ef652959c7a0b4ccb4d0ca42145945c14ecdbeb4b761
 - Page and juz boundaries: quran-meta (MIT), Hafs, Madani 604-page mushaf.
 - Surah names: carried over from the earlier version of this app.
-
 - Mushaf page view: line breaks of the Madinah mushaf (KFGQPC Hafs, 604 pages, 15 lines),
   with the word text in the KFGQPC Hafs encoding, from the Quran.com API v4
   (`verses/by_page/{page}?words=true&word_fields=text_qpc_hafs,line_number`).

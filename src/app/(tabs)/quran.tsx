@@ -3,18 +3,17 @@ import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { ActionSheet, UndoToast } from '@/components/Overlays';
-import { PageRun } from '@/components/PageRun';
-import { PortionRow } from '@/components/PortionRow';
+import { ReviewRow, rowsOf, useBlockName } from '@/components/ReviewRow';
 import { Screen, TAB_BAR_SPACE } from '@/components/Screen';
 import { Button, Txt } from '@/components/ui';
 import { toBlocks, type Block, type Row } from '@/lib/blocks';
 import { dayString, lastReviewed, statusOf, type Status } from '@/lib/engine';
-import { useReview, useToggleReviewed } from '@/lib/hooks';
+import { useReview } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
-import { openPortion } from '@/lib/nav';
+import { openPortions } from '@/lib/nav';
 import { meta } from '@/lib/quran';
 import { useStore } from '@/lib/store';
-import { space, statusColor, useTheme } from '@/lib/theme';
+import { radius, space, statusColor, useTheme } from '@/lib/theme';
 
 /** Everything the person holds, in mushaf order, coloured by how fresh it is. */
 export default function MyQuran() {
@@ -22,16 +21,16 @@ export default function MyQuran() {
   const i18n = useI18n();
   const { t } = i18n;
   const { portions, reviews, today, pages, cycleDays, mode } = useReview();
-  const toggle = useToggleReviewed();
+  const blockName = useBlockName();
   const markReviewed = useStore((s) => s.markReviewed);
-  const [picked, setPicked] = useState<Row | null>(null);
+  const [picked, setPicked] = useState<Block | null>(null);
 
   const { sections, counts } = useMemo(() => {
     const counts: Record<Status, number> = { fresh: 0, due: 0, late: 0, new: 0 };
     const byJuz = new Map<number, Row[]>();
     for (const portion of portions) {
       const last = lastReviewed(meta, portion, reviews);
-      counts[statusOf(last, today, cycleDays)] += portion.size;
+      counts[statusOf(last, today, cycleDays)] += 1;
       if (!byJuz.has(portion.juz)) byJuz.set(portion.juz, []);
       byJuz.get(portion.juz)!.push({ portion, last });
     }
@@ -47,6 +46,10 @@ export default function MyQuran() {
     d.setDate(d.getDate() - 1);
     return dayString(d);
   };
+
+  const pickedRows: Row[] = picked ? rowsOf(picked) : [];
+  const pickedSegs = pickedRows.flatMap((r) => r.portion.segs);
+  const allOn = (day: string) => pickedRows.length > 0 && pickedRows.every((r) => r.last === day);
 
   const header = (
     <View style={styles.header}>
@@ -71,22 +74,15 @@ export default function MyQuran() {
         <>
           <Txt variant="small" color="textSoft">
             {i18n.amount(pages)}
-            {i18n.sep}
-            {t.everyDays(i18n.days(cycleDays))}
           </Txt>
-          {/* How fresh the whole of it is, by share of pages. */}
-          <View style={[styles.meter, { backgroundColor: theme.cardAlt }]} accessible={false}>
-            {(['fresh', 'due', 'late', 'new'] as const).map((s) =>
-              counts[s] > 0 ? <View key={s} style={{ flex: counts[s], backgroundColor: statusColor(theme, s) }} /> : null
-            )}
-          </View>
           <View style={styles.legend}>
             {(['fresh', 'due', 'late', 'new'] as const).map((s) =>
-              counts[s] > 0 ? (
+              // The three colours always show. The grey one only when something has never been reviewed.
+              s !== 'new' || counts.new > 0 ? (
                 <View key={s} style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: statusColor(theme, s) }]} />
                   <Txt variant="small" color="textSoft">
-                    {t[s]} {i18n.n(Math.round(counts[s]))}
+                    {t[s]}
                   </Txt>
                 </View>
               ) : null
@@ -122,33 +118,36 @@ export default function MyQuran() {
             <View style={{ height: space.l }} />
           )
         }
-        ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.line }} />}
-        renderItem={({ item }) =>
-          item.run ? (
-            <PageRun rows={item.run} today={today} />
-          ) : (
-            <PortionRow
-              portion={item.row!.portion}
-              last={item.row!.last}
-              today={today}
-              onOpen={() => openPortion(item.row!.portion)}
-              onToggle={() => toggle(item.row!.portion.segs, item.row!.last !== null && item.row!.last >= today)}
-              onLongPress={() => setPicked(item.row)}
-            />
-          )
-        }
+        renderItem={({ item, index, section }) => (
+          // Each juz is one white card: the first and last rows carry its corners.
+          <View
+            style={[
+              styles.item,
+              { backgroundColor: theme.card },
+              index === 0 && styles.first,
+              index === section.data.length - 1 && styles.last,
+            ]}>
+            {index > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.line }} />}
+            <ReviewRow block={item} today={today} onLongPress={() => setPicked(item)} />
+          </View>
+        )}
       />
       <UndoToast bottom={TAB_BAR_SPACE} />
       <ActionSheet
-        title={picked ? [i18n.portionTitle(picked.portion), i18n.portionSub(picked.portion)].filter(Boolean).join(i18n.sep) : null}
+        title={picked ? blockName(picked) : null}
         onClose={() => setPicked(null)}
         actions={
           picked
             ? [
-                { label: t.open, onPress: () => openPortion(picked.portion) },
-                { label: t.setToday, onPress: () => markReviewed(picked.portion.segs, today) },
-                { label: t.setYesterday, onPress: () => markReviewed(picked.portion.segs, yesterday()) },
-                { label: t.setClear, destructive: true, onPress: () => markReviewed(picked.portion.segs, null) },
+                { label: t.open, onPress: () => openPortions(pickedRows.map((r) => r.portion)) },
+                { label: t.setToday, checked: allOn(today), onPress: () => markReviewed(pickedSegs, today) },
+                { label: t.setYesterday, checked: allOn(yesterday()), onPress: () => markReviewed(pickedSegs, yesterday()) },
+                {
+                  label: t.setClear,
+                  destructive: true,
+                  checked: pickedRows.every((r) => r.last === null),
+                  onPress: () => markReviewed(pickedSegs, null),
+                },
               ]
             : []
         }
@@ -161,10 +160,12 @@ const styles = StyleSheet.create({
   header: { paddingTop: space.l, gap: space.s },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   edit: { minHeight: 36, paddingHorizontal: space.l, borderRadius: 18, justifyContent: 'center' },
-  meter: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginTop: space.s },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.l },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l, rowGap: space.xs },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  section: { marginTop: space.xl, marginBottom: space.xs },
+  section: { marginTop: space.xl, marginBottom: space.s, marginStart: space.xs },
+  item: { paddingHorizontal: space.l },
+  first: { borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, paddingTop: space.xs },
+  last: { borderBottomLeftRadius: radius.l, borderBottomRightRadius: radius.l, paddingBottom: space.xs },
   empty: { paddingTop: space.xxl, gap: space.l },
 });

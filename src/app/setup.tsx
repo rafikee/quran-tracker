@@ -4,13 +4,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, CheckCircle, Chevron, Segmented, Txt } from '@/components/ui';
-import { segKey, type Mode } from '@/lib/engine';
+import { segKey } from '@/lib/engine';
 import { useI18n } from '@/lib/i18n';
 import { meta } from '@/lib/quran';
 import { useStore } from '@/lib/store';
 import { radius, space, useTheme } from '@/lib/theme';
 
-const CYCLES = [5, 7, 10, 15, 30];
+const weight: Record<string, number> = Object.fromEntries(meta.segments.map((g) => [segKey(g), g.w]));
 
 // Segment keys and sizes for each juz and each surah, worked out once.
 const groups = (() => {
@@ -40,7 +40,6 @@ export default function Setup() {
   const insets = useSafeAreaInsets();
   const memorized = useStore((s) => s.memorized);
   const setMemorized = useStore((s) => s.setMemorized);
-  const mode = useStore((s) => s.mode);
   const cycleDays = useStore((s) => s.cycleDays);
   const onboarded = useStore((s) => s.onboarded);
   const set = useStore((s) => s.set);
@@ -53,14 +52,13 @@ export default function Setup() {
     [memorized]
   );
   const share = (keys: string[]) => keys.filter((k) => memorized[k]).length / keys.length;
+  const sizeOf = (keys: string[]) => keys.reduce((n, k) => (memorized[k] ? n + weight[k] : n), 0);
   const flip = (keys: string[]) => setMemorized(keys, share(keys) < 1);
-
-  const hint = mode === 'page' ? t.modePageHint : mode === 'surah' ? t.modeSurahHint : t.modeJuzHint;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, direction: i18n.rtl ? 'rtl' : 'ltr' }}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl, paddingBottom: 140 }]}>
+        contentContainerStyle={[styles.content, { paddingTop: space.xl, paddingBottom: 140 }]}>
         <View style={{ gap: space.xs }}>
           <Txt variant="title" accessibilityRole="header">
             {t.setupTitle}
@@ -128,7 +126,7 @@ export default function Setup() {
                         {picked > 0 ? `${i18n.sep}${t.selected(i18n.amount(picked))}` : ''}
                       </Txt>
                     </View>
-                    <View style={{ transform: [{ rotate: open ? (i18n.rtl ? '-90deg' : '90deg') : '0deg' }] }}>
+                    <View style={{ transform: [{ rotate: open === i18n.rtl ? '90deg' : '-90deg' }] }}>
                       <Chevron color={theme.textFaint} />
                     </View>
                   </Pressable>
@@ -184,7 +182,9 @@ export default function Setup() {
                   <View style={{ flex: 1 }}>
                     <Txt variant="bodyBold">{i18n.surahName(n)}</Txt>
                     <Txt variant="small" color="textSoft">
-                      {i18n.amount(groups.surah[n].size)}
+                      {part > 0 && part < 1
+                        ? i18n.outOf(Math.max(1, Math.round(sizeOf(groups.surah[n].keys))), Math.max(1, Math.round(groups.surah[n].size)))
+                        : i18n.amount(groups.surah[n].size)}
                     </Txt>
                   </View>
                   <View style={{ opacity: part > 0 && part < 1 ? 0.5 : 1 }}>
@@ -200,39 +200,6 @@ export default function Setup() {
           <Button kind="soft" label={t.wholeQuran} onPress={() => setMemorized(groups.all, true)} style={styles.quickButton} />
           <Button kind="plain" label={t.clear} onPress={() => setMemorized(groups.all, false)} style={styles.quickButton} />
         </View>
-
-        <View style={{ gap: space.s }}>
-          <Txt variant="label" color="textSoft">
-            {t.reviewBy}
-          </Txt>
-          <Segmented<Mode>
-            value={mode}
-            onChange={(m) => set({ mode: m })}
-            options={[
-              { value: 'page', label: t.modePage },
-              { value: 'surah', label: t.modeSurah },
-              { value: 'juz', label: t.modeJuz },
-            ]}
-          />
-          <Txt variant="small" color="textSoft">
-            {hint}
-          </Txt>
-        </View>
-
-        <View style={{ gap: space.s }}>
-          <Txt variant="label" color="textSoft">
-            {t.cycle}
-          </Txt>
-          <Segmented
-            value={cycleDays}
-            onChange={(d) => set({ cycleDays: d })}
-            options={CYCLES.map((d) => ({ value: d, label: i18n.n(d) }))}
-          />
-          <Txt variant="small" color="textSoft">
-            {i18n.days(cycleDays)}
-            {pages > 0 ? `${i18n.sep}${t.perDay(i18n.amount(pages / cycleDays))}` : ''}
-          </Txt>
-        </View>
       </ScrollView>
 
       <View
@@ -242,6 +209,7 @@ export default function Setup() {
         ]}>
         <Txt variant="small" color="textSoft" center>
           {t.selected(i18n.amount(pages))}
+          {pages > 0 ? `${i18n.sep}${t.perDay(i18n.amount(pages / cycleDays))}` : ''}
         </Txt>
         <Button
           label={onboarded ? t.done : t.start}

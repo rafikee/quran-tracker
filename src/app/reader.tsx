@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Pressable,
@@ -11,8 +11,11 @@ import {
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type TextLayoutEvent,
+  type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { MushafPage } from '@/components/MushafPage';
 import { Button, Segmented, Txt } from '@/components/ui';
@@ -51,25 +54,26 @@ const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed
         const surah = meta.surahs[g.s - 1];
         const opens = g.a0 === surah.start;
         const ayahs = [];
+        // With the text hidden each verse stands on its own, so it can be covered line by line.
+        const blocks = [];
         for (let i = g.a0; i <= g.a1; i++) {
           const number = i - surah.start + 1;
           // Verse 1 carries the basmala in the source text. It is shown on its
           // own line above, so skip past it here.
           const text = number === 1 && surah.basmala > 0 ? verses[i].slice(surah.basmala + 1) : verses[i];
-          const covered = hidden && !revealed[i];
-          ayahs.push(
-            <Text
-              key={i}
-              onPress={hidden ? () => onPeek(i) : undefined}
-              suppressHighlighting
-              accessibilityElementsHidden={covered}
-              style={covered ? { color: 'transparent', backgroundColor: theme.hidden } : undefined}>
-              {text}
-            </Text>,
+          const mark = (
             <Text key={`n${i}`} style={{ color: theme.accent }}>
-              {` ${END_OF_AYAH}${arDigits(number)} `}
+              {/* A no-break space, so the marker never drops to a line of its own. */}
+              {`\u00A0${END_OF_AYAH}${arDigits(number)} `}
             </Text>
           );
+          if (hidden) {
+            blocks.push(
+              <Verse key={i} text={text} mark={mark} covered={!revealed[i]} style={quran} bar={theme.hidden} onPress={() => onPeek(i)} />
+            );
+          } else {
+            ayahs.push(<Text key={i}>{text}</Text>, mark);
+          }
         }
         return (
           <View key={index} style={{ gap: space.s }}>
@@ -81,13 +85,67 @@ const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed
             {opens && surah.basmala > 0 && (
               <Text style={[quran, styles.basmala]}>{verses[g.a0].slice(0, surah.basmala)}</Text>
             )}
-            <Text style={[quran, styles.verses]}>{ayahs}</Text>
+            {hidden ? blocks : <Text style={[quran, styles.verses]}>{ayahs}</Text>}
           </View>
         );
       })}
     </ScrollView>
   );
 });
+
+type VerseProps = {
+  text: string;
+  mark: ReactNode;
+  covered: boolean;
+  style: TextStyle;
+  bar: string;
+  onPress: () => void;
+};
+
+/**
+ * One verse while the text is hidden. Covered, it keeps its place and shows a
+ * rounded bar for each of its lines, the same as the mushaf page does.
+ */
+function Verse({ text, mark, covered, style, bar, onPress }: VerseProps) {
+  const [lines, setLines] = useState<{ x: number; y: number; width: number; height: number }[]>([]);
+  const onTextLayout = (e: TextLayoutEvent) => setLines(e.nativeEvent.lines);
+  const thick = (style.fontSize ?? 24) * 1.25;
+  return (
+    <Pressable onPress={onPress} accessibilityElementsHidden={covered}>
+      {covered &&
+        lines.map((l, i) => (
+          <View
+            key={i}
+            style={{
+              position: 'absolute',
+              left: l.x,
+              // The Quran typeface sits low in its line, so the bar is dropped to meet it.
+              top: l.y + (l.height - thick) / 2 + (style.fontSize ?? 24) * 0.24,
+              width: l.width,
+              height: thick,
+              borderRadius: 8,
+              backgroundColor: bar,
+            }}
+          />
+        ))}
+      <Text onTextLayout={onTextLayout} style={[style, styles.verse, covered && { color: 'transparent' }]}>
+        {text}
+        {mark}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Three sliders: the sign for the reading options, the same in both languages. */
+function OptionsIcon({ color }: { color: string }) {
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
+      <Circle cx={16} cy={7} r={2.6} stroke={color} strokeWidth={2} fill="none" />
+      <Circle cx={8} cy={17} r={2.6} stroke={color} strokeWidth={2} fill="none" />
+    </Svg>
+  );
+}
 
 export default function Reader() {
   const theme = useTheme();
@@ -177,9 +235,7 @@ export default function Reader() {
             hitSlop={8}
             onPress={() => setOptions(!options)}
             style={styles.barButton}>
-            <Txt variant="bodyBold" color="accent">
-              {i18n.rtl ? 'أ' : 'Aa'}
-            </Txt>
+            <OptionsIcon color={theme.accent} />
           </Pressable>
           <Pressable
             accessibilityRole="switch"
@@ -198,6 +254,46 @@ export default function Reader() {
         </View>
       </View>
 
+      {options && (
+        <View style={[styles.options, { backgroundColor: theme.card, borderBottomColor: theme.line }]}>
+          <Txt variant="label" color="textSoft">
+            {t.layout}
+          </Txt>
+          <Segmented
+            value={layout}
+            onChange={(v) => setPrefs({ readerLayout: v })}
+            options={[
+              { value: 'mushaf', label: t.layoutMushaf },
+              { value: 'flow', label: t.layoutFlow },
+            ]}
+          />
+          {layout === 'mushaf' ? (
+            <Txt variant="small" color="textSoft">
+              {t.layoutMushafHint}
+            </Txt>
+          ) : (
+            <View style={styles.sizeRow}>
+              <Txt style={{ flex: 1 }}>{t.textSize}</Txt>
+              <Button
+                kind="soft"
+                label="−"
+                accessibilityLabel={t.smaller}
+                disabled={sizeIndex === 0}
+                onPress={() => setPrefs({ fontScale: SIZES[sizeIndex - 1] })}
+                style={styles.sizeButton}
+              />
+              <Button
+                kind="soft"
+                label="+"
+                accessibilityLabel={t.larger}
+                disabled={sizeIndex === SIZES.length - 1}
+                onPress={() => setPrefs({ fontScale: SIZES[sizeIndex + 1] })}
+                style={styles.sizeButton}
+              />
+            </View>
+          )}
+        </View>
+      )}
       {/* The mushaf turns right to left whatever the app language. */}
       <View
         style={{ flex: 1 }}
@@ -248,46 +344,6 @@ export default function Reader() {
             }
           />
         )}
-        {options && (
-          <View style={[styles.options, styles.optionsOver, { backgroundColor: theme.card, borderBottomColor: theme.line }]}>
-            <Txt variant="label" color="textSoft">
-              {t.layout}
-            </Txt>
-            <Segmented
-              value={layout}
-              onChange={(v) => setPrefs({ readerLayout: v })}
-              options={[
-                { value: 'mushaf', label: t.layoutMushaf },
-                { value: 'flow', label: t.layoutFlow },
-              ]}
-            />
-            {layout === 'mushaf' ? (
-              <Txt variant="small" color="textSoft">
-                {t.layoutMushafHint}
-              </Txt>
-            ) : (
-              <View style={styles.sizeRow}>
-                <Txt style={{ flex: 1 }}>{t.textSize}</Txt>
-                <Button
-                  kind="soft"
-                  label="−"
-                  accessibilityLabel={t.smaller}
-                  disabled={sizeIndex === 0}
-                  onPress={() => setPrefs({ fontScale: SIZES[sizeIndex - 1] })}
-                  style={styles.sizeButton}
-                />
-                <Button
-                  kind="soft"
-                  label="+"
-                  accessibilityLabel={t.larger}
-                  disabled={sizeIndex === SIZES.length - 1}
-                  onPress={() => setPrefs({ fontScale: SIZES[sizeIndex + 1] })}
-                  style={styles.sizeButton}
-                />
-              </View>
-            )}
-          </View>
-        )}
       </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.m, borderTopColor: theme.line }]}>
@@ -311,7 +367,7 @@ export default function Reader() {
         )}
         {pages.length > 1 && (
           <Txt variant="small" color="textFaint" center>
-            {i18n.n(current - from + 1)} / {i18n.n(pages.length)}
+            {t.pageOf(i18n.n(current - from + 1), i18n.n(pages.length))}
           </Txt>
         )}
       </View>
@@ -340,7 +396,6 @@ const styles = StyleSheet.create({
     gap: space.m,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  optionsOver: { position: 'absolute', top: 0, left: 0, right: 0 },
   sizeRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   sizeButton: { minHeight: 44, minWidth: 56, paddingHorizontal: space.l },
   barTitle: { flex: 1 },
@@ -361,6 +416,7 @@ const styles = StyleSheet.create({
   surahName: { fontSize: 20, fontWeight: '700', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', writingDirection: 'rtl' },
   verses: { textAlign: 'justify', writingDirection: 'rtl' },
+  verse: { textAlign: 'right', writingDirection: 'rtl' },
   footer: {
     paddingHorizontal: space.xl,
     paddingTop: space.m,

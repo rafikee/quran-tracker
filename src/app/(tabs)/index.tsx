@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { UndoToast } from '@/components/Overlays';
 import { Screen, TAB_BAR_SPACE, screenStyles } from '@/components/Screen';
-import { DoneRow, WaitingRow } from '@/components/TodayRows';
-import { Button, Card, Ring, Txt } from '@/components/ui';
+import { DoneRow, ReviewRow } from '@/components/ReviewRow';
+import { Button, Card, Ring, Tick, Txt } from '@/components/ui';
 import { toBlocks, type Row } from '@/lib/blocks';
-import { useReview, useToggleReviewed } from '@/lib/hooks';
+import { dayCounts } from '@/lib/engine';
+import { useReview } from '@/lib/hooks';
 import { hijriLabel } from '@/lib/hijri';
 import { useI18n } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
@@ -37,12 +38,7 @@ export default function Today() {
     );
   }
 
-  const complete = plan.items.length > 0 && plan.items.every((x) => x.done);
-  // The card counts whole pages, and its three numbers always agree.
-  const planned = Math.max(1, Math.round(plan.plannedPages));
-  let donePages = complete ? planned : Math.min(planned, Math.round(plan.donePages));
-  if (!complete && donePages >= planned) donePages = planned - 1;
-  const left = planned - donePages;
+  const { planned, done: donePages, left, complete } = dayCounts(plan);
   const waiting = plan.items.filter((x) => !x.done);
   const finished = plan.items.filter((x) => x.done);
 
@@ -54,7 +50,7 @@ export default function Today() {
       <Card style={styles.list}>
         {toBlocks(rows).map((block, i) => (
           <View key={block.key} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line }}>
-            {done ? <DoneRow block={block} /> : <WaitingRow block={block} today={today} />}
+            {done ? <DoneRow block={block} /> : <ReviewRow block={block} today={today} />}
           </View>
         ))}
       </Card>
@@ -89,11 +85,15 @@ export default function Today() {
         <Card style={styles.hero}>
           <View style={styles.heroText}>
             <Txt variant="heading">{complete ? t.complete : i18n.left(left)}</Txt>
-            <Txt variant="small" color="textSoft">
-              {t.doneOf(i18n.n(donePages), i18n.n(planned))}
-            </Txt>
+            {donePages > 0 && (
+              <Txt variant="small" color="textSoft">
+                {i18n.reviewedOf(donePages, planned)}
+              </Txt>
+            )}
           </View>
-          <Ring progress={donePages / planned} size={52} stroke={7} />
+          <Ring progress={donePages / planned} size={52} stroke={7}>
+            {complete && <Tick color={theme.accent} />}
+          </Ring>
         </Card>
 
         {waiting.length > 0 && section(t.upNext, waiting, false)}
@@ -107,7 +107,7 @@ export default function Today() {
 }
 
 const styles = StyleSheet.create({
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.s },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.s },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.m },
   dates: { alignItems: 'flex-end', paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingVertical: space.l, paddingHorizontal: space.xl },

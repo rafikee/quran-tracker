@@ -182,7 +182,7 @@
   {
     "id": 21,
     "name": "الأنبياء",
-    "transliteration": "Al-Anbya",
+    "transliteration": "Al-Anbiya",
     "type": "meccan",
     "total_verses": 112,
     "review": false,
@@ -371,7 +371,7 @@
   {
     "id": 42,
     "name": "الشورى",
-    "transliteration": "Ash-Shuraa",
+    "transliteration": "Ash-Shura",
     "type": "meccan",
     "total_verses": 53,
     "review": false,
@@ -515,7 +515,7 @@
   {
     "id": 58,
     "name": "المجادلة",
-    "transliteration": "Al-Mujadila",
+    "transliteration": "Al-Mujadilah",
     "type": "medinan",
     "total_verses": 22,
     "review": false,
@@ -542,7 +542,7 @@
   {
     "id": 61,
     "name": "الصف",
-    "transliteration": "As-Saf",
+    "transliteration": "As-Saff",
     "type": "medinan",
     "total_verses": 14,
     "review": false,
@@ -830,7 +830,7 @@
   {
     "id": 93,
     "name": "الضحى",
-    "transliteration": "Ad-Duhaa",
+    "transliteration": "Ad-Duha",
     "type": "meccan",
     "total_verses": 11,
     "review": false,

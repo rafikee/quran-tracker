@@ -10,12 +10,12 @@ const en = {
   tabSettings: 'Settings',
   todayTitle: "Today's review",
   pagesLeft: (n: string) => `${n} left`,
-  ofPages: (a: string, b: string) => `${a} of ${b} pages`,
-  complete: "Today's review is done",
+  ofPages: (a: string, b: string, one: boolean) => `${a} of ${b} ${one ? 'page' : 'pages'}`,
+  pageOf: (a: string, b: string) => `${a} of ${b}`,
+  complete: 'All done for today',
   completeSub: 'Anything more you review still counts.',
   upNext: 'To review',
   reviewedToday: 'Done today',
-  doneOf: (a: string, b: string) => `${a} of ${b} done`,
   reviewMore: 'Review more',
   page: (n: string) => `Page ${n}`,
   pages: (a: string, b: string) => `Pages ${a}–${b}`,
@@ -26,10 +26,10 @@ const en = {
   today: 'Today',
   yesterday: 'Yesterday',
   daysAgo: (n: string) => `${n} days ago`,
-  fresh: 'Fresh',
+  fresh: 'Recent',
   due: 'Due',
   late: 'Overdue',
-  new: 'New',
+  new: 'Not reviewed yet',
   marked: 'Marked reviewed',
   undo: 'Undo',
   markReviewed: 'Mark reviewed',
@@ -37,7 +37,7 @@ const en = {
   reviewedOn: 'Last reviewed',
   setToday: 'Reviewed today',
   setYesterday: 'Reviewed yesterday',
-  setClear: 'Clear the date',
+  setClear: 'Mark as not reviewed',
   open: 'Open to read',
   cancel: 'Cancel',
   everyDays: (d: string) => `A full round every ${d}`,
@@ -47,7 +47,7 @@ const en = {
   choose: 'Choose what I memorized',
   // Setup
   setupTitle: 'What have you memorized?',
-  setupSub: 'Pick whole juz, or switch to surahs or pages for a closer choice.',
+  setupSub: 'Pick whole juz, or switch to surahs or pages to be more exact.',
   byJuz: 'Juz',
   bySurah: 'Surahs',
   byPage: 'Pages',
@@ -61,7 +61,7 @@ const en = {
   modeJuz: 'Juz',
   modePageHint: 'Long surahs go page by page. A surah of one page or less stays whole.',
   modeSurahHint: 'Each surah is one portion, however long.',
-  modeJuzHint: 'Each juz is one portion. Best if you hold most of the Quran.',
+  modeJuzHint: "One juz at a time. Best if you've memorized most of the Quran.",
   cycle: 'Finish a full round every',
   days: (n: string) => `${n} days`,
   done: 'Done',
@@ -74,7 +74,7 @@ const en = {
   layout: 'Page style',
   layoutMushaf: 'Mushaf page',
   layoutFlow: 'Flowing text',
-  layoutMushafHint: 'Line for line as in the Madinah mushaf. The size follows the screen.',
+  layoutMushafHint: 'Line for line as in the Madinah mushaf. Sized to fit your screen.',
   textSize: 'Text size',
   smaller: 'Smaller',
   larger: 'Larger',
@@ -86,65 +86,67 @@ const en = {
   light: 'Light',
   dark: 'Dark',
   reminder: 'Daily reminder',
+  reminderOn: 'Remind me',
   reminderAt: 'Time',
   reminderTitle: 'Time for your review',
   reminderBody: 'A few pages today keep it all with you.',
   reminderDenied: 'Notifications are turned off for Muraja3a in your phone settings.',
-  comingTitle: 'Planned',
-  comingBody: 'Checking your recitation on the phone, with nothing leaving it, is planned for a later version.',
   about: 'About and sources',
   aboutIntro: 'Muraja3a does one thing: it helps you keep what you have memorized of the Quran by planning a steady daily review. No account, no ads, and everything stays on your phone.',
   sourceText: 'Quran text',
   sourceTextBody: 'Tanzil Project, Uthmani text, version 1.1. © 2007–2021 Tanzil Project. Creative Commons Attribution 3.0. The text is included exactly as published and is not changed.',
   sourceFont: 'Quran typefaces',
-  sourceFontBody: 'KFGQPC Hafs Uthmanic Script, © 2010 King Fahd Glorious Quran Printing Complex, used unchanged under its free licence. Amiri Quran, © 2010–2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.',
+  sourceFontBody: 'KFGQPC Hafs Uthmanic Script, © 2010 King Fahd Glorious Quran Printing Complex, used unchanged under its free license. Amiri Quran, © 2010–2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.',
   sourcePages: 'Pages, lines and juz',
   sourcePagesBody: 'The line-by-line layout of the Madinah mushaf comes from Quran.com. Page and juz boundaries come from quran-meta (MIT License).',
   version: 'Version',
   resetAll: 'Erase all my data',
-  resetConfirm: 'Tap again to erase',
+  eraseTitle: 'Erase all your data?',
+  eraseBody: "This removes what you memorized and your review history from this phone. It can't be undone.",
+  erase: 'Erase',
 };
 
 const ar: typeof en = {
   tabToday: 'اليوم',
   tabQuran: 'محفوظي',
   tabSettings: 'الإعدادات',
-  todayTitle: 'وِرد اليوم',
-  pagesLeft: (n) => `بقي ${n}`,
-  ofPages: (a, b) => `${a} من ${b}`,
-  complete: 'أتممت وِرد اليوم',
+  todayTitle: 'ورد اليوم',
+  // The verb is feminine because what is counted, صفحة, is feminine.
+  pagesLeft: (n) => `بقيت ${n}`,
+  ofPages: (a, b) => `${a} من ${b} صفحة`,
+  pageOf: (a, b) => `${a} من ${b}`,
+  complete: 'أتممت مراجعة اليوم',
   completeSub: 'أي مراجعة إضافية تُحسب لك.',
   upNext: 'المتبقي',
   reviewedToday: 'تمّت اليوم',
-  doneOf: (a, b) => `أنجزت ${a} من ${b}`,
   reviewMore: 'مراجعة المزيد',
   page: (n) => `صفحة ${n}`,
   pages: (a, b) => `الصفحات ${a} إلى ${b}`,
   pageCount: (n, one) => (one ? 'صفحة واحدة' : `${n} صفحة`),
   juz: (n) => `الجزء ${n}`,
   juzCount: (n) => `${n} جزء`,
-  never: 'لم يُراجع',
+  never: 'لم تُراجَع بعد',
   today: 'اليوم',
   yesterday: 'أمس',
   daysAgo: (n) => `قبل ${n} يومًا`,
-  fresh: 'حاضر',
-  due: 'مستحق',
-  late: 'متأخر',
-  new: 'جديد',
-  marked: 'تمت المراجعة',
-  undo: 'تراجع',
+  fresh: 'قريبة',
+  due: 'حان وقتها',
+  late: 'متأخرة',
+  new: 'لم تُراجَع بعد',
+  marked: 'تمّت المراجعة',
+  undo: 'إلغاء',
   markReviewed: 'تأكيد المراجعة',
   reviewed: 'رُوجع',
   reviewedOn: 'آخر مراجعة',
-  setToday: 'رُوجع اليوم',
-  setYesterday: 'رُوجع أمس',
-  setClear: 'مسح التاريخ',
+  setToday: 'راجعتُها اليوم',
+  setYesterday: 'راجعتُها أمس',
+  setClear: 'إلغاء المراجعة',
   open: 'فتح المصحف',
   cancel: 'إلغاء',
   everyDays: (d) => `ختمة كل ${d}`,
   perDay: (n) => `${n} يوميًا`,
   emptyTitle: 'لم تحدد محفوظك بعد',
-  emptyBody: 'حدد محفوظك، وسيرتب التطبيق وِردك اليومي.',
+  emptyBody: 'حدد محفوظك، وسيرتب التطبيق وردك اليومي.',
   choose: 'تحديد المحفوظ',
   setupTitle: 'ماذا تحفظ؟',
   setupSub: 'حدد بالأجزاء، أو انتقل للسور والصفحات لتحديد أدق.',
@@ -161,11 +163,11 @@ const ar: typeof en = {
   modeJuz: 'جزء',
   modePageHint: 'تُجزأ السور الطويلة بالصفحة، وتبقى القصيرة كاملة.',
   modeSurahHint: 'كل سورة تمثل مِقدارًا واحدًا مهما طالت.',
-  modeJuzHint: 'كل جزء يمثل مِقدارًا واحدًا. الخيار الأنسب لمن يحفظ القرآن أو أغلبه.',
+  modeJuzHint: 'جزء كامل في كل مرة. الأنسب لمن يحفظ القرآن أو أكثره.',
   cycle: 'ختم المراجعة كل',
   days: (n) => `${n} يومًا`,
   done: 'تم',
-  start: 'البدء',
+  start: 'ابدأ',
   hide: 'إخفاء',
   show: 'إظهار',
   tapToPeek: 'اضغط على الآية لإظهارها',
@@ -173,7 +175,7 @@ const ar: typeof en = {
   layout: 'تخطيط الصفحة',
   layoutMushaf: 'صفحة المصحف',
   layoutFlow: 'نص متصل',
-  layoutMushafHint: 'مطابق لأسطر مصحف المدينة، ويتكيف الحجم مع الشاشة.',
+  layoutMushafHint: 'مطابق لأسطر مصحف المدينة، بحجم يناسب الشاشة.',
   textSize: 'حجم النص',
   smaller: 'أصغر',
   larger: 'أكبر',
@@ -184,23 +186,24 @@ const ar: typeof en = {
   light: 'فاتح',
   dark: 'داكن',
   reminder: 'التذكير اليومي',
+  reminderOn: 'ذكّرني',
   reminderAt: 'الوقت',
-  reminderTitle: 'حان وقت الوِرد',
+  reminderTitle: 'حان وقت الورد',
   reminderBody: 'قليل دائم يثبّت محفوظك.',
   reminderDenied: 'إشعارات تطبيق مراجعة معطلة من إعدادات الهاتف.',
-  comingTitle: 'قيد التطوير',
-  comingBody: 'ميزة تصحيح التلاوة محليًا على الهاتف قادمة في إصدار لاحق.',
   about: 'عن التطبيق والمصادر',
-  aboutIntro: 'تطبيق مراجعة مصمم لغاية واحدة: تثبيت حفظك للقرآن بوِرد يومي منتظم. بلا حسابات ولا إعلانات، وبياناتك لا تغادر هاتفك.',
+  aboutIntro: 'تطبيق مراجعة مصمم لغاية واحدة: تثبيت حفظك للقرآن بورد يومي منتظم. بلا حسابات ولا إعلانات، وبياناتك لا تغادر هاتفك.',
   sourceText: 'نص المصحف',
-  sourceTextBody: 'مشروع تنزيل، النص العثماني، الإصدار 1.1. © 2007–2021 مشروع تنزيل. رخصة المشاع الإبداعي (CC BY 3.0). أُدرج النص كما نُشر دون تغيير.',
+  sourceTextBody: 'مشروع تنزيل، النص العثماني، الإصدار 1.1. © 2007 إلى 2021 مشروع تنزيل. رخصة المشاع الإبداعي (CC BY 3.0). أُدرج النص كما نُشر دون تغيير.',
   sourceFont: 'خطوط المصحف',
-  sourceFontBody: 'خط مجمع الملك فهد لطباعة المصحف الشريف (حفص)، © 2010، مستخدم دون تغيير بموجب رخصته المجانية. خط أميري قرآن، © 2010–2022 لمؤلفي مشروع أميري قرآن، رخصة SIL للخطوط المفتوحة 1.1.',
+  sourceFontBody: 'خط مجمع الملك فهد لطباعة المصحف الشريف (حفص)، © 2010، مستخدم دون تغيير بموجب رخصته المجانية. خط أميري قرآن، © 2010 إلى 2022 لمؤلفي مشروع أميري قرآن، رخصة SIL للخطوط المفتوحة 1.1.',
   sourcePages: 'الصفحات والأجزاء',
   sourcePagesBody: 'تخطيط الأسطر لمصحف المدينة من Quran.com. حدود الصفحات والأجزاء من quran-meta (رخصة MIT).',
   version: 'الإصدار',
   resetAll: 'مسح جميع بياناتي',
-  resetConfirm: 'اضغط مجددًا للمسح',
+  eraseTitle: 'مسح جميع بياناتك؟',
+  eraseBody: 'سيُحذف محفوظك وسجل مراجعتك من هذا الهاتف، ولا يمكن التراجع عن ذلك.',
+  erase: 'مسح',
 };
 
 export type Strings = typeof en;
@@ -240,11 +243,14 @@ export type I18n = {
   amount: (pages: number) => string;
   /** "6 pages left", for a whole number of pages. */
   left: (pages: number) => string;
+  /** "20 of 48 pages". */
+  outOf: (part: number, whole: number) => string;
+  /** The line under the day's headline: "2 of 12 pages", in Arabic "راجعت 2 من 12 صفحة". */
+  reviewedOf: (done: number, planned: number) => string;
   /** "Saturday, Dec 26", written out by hand so the digits never depend on the phone. */
   gregorian: (date: Date) => string;
   surahName: (surah: number) => string;
   portionTitle: (p: Portion) => string;
-  portionSub: (p: Portion) => string;
   ago: (last: string | null, today: string) => string;
   modeName: (m: Mode) => string;
   /** "7 days", with Arabic plural forms. */
@@ -266,9 +272,14 @@ export function makeI18n(lang: Lang): I18n {
     }
     return t.pageCount(n(rounded), rounded === 1);
   };
+  const outOf = (part: number, whole: number) => {
+    if (lang !== 'ar') return t.ofPages(n(part), n(whole), whole === 1);
+    // The noun follows the second number: صفحتين for two, صفحات up to ten, صفحة after that.
+    const noun = whole === 2 ? 'صفحتين' : whole >= 3 && whole <= 10 ? 'صفحات' : 'صفحة';
+    if (whole === 1) return 'صفحة واحدة';
+    return whole === 2 ? `${n(part)} من ${noun}` : `${n(part)} من ${n(whole)} ${noun}`;
+  };
   const surahName = (s: number) => (lang === 'ar' ? meta.surahs[s - 1].ar : meta.surahs[s - 1].en);
-  const range = (p: Portion) =>
-    p.firstPage === p.lastPage ? t.page(n(p.firstPage)) : t.pages(n(p.firstPage), n(p.lastPage));
   return {
     lang,
     rtl: lang === 'ar',
@@ -276,11 +287,9 @@ export function makeI18n(lang: Lang): I18n {
     n,
     sep: lang === 'ar' ? '، ' : ' · ',
     amount,
-    left: (pages) => {
-      if (lang !== 'ar') return t.pagesLeft(amount(pages));
-      // The verb agrees with one page and with two; from three up it stays as it is.
-      return pages === 1 || pages === 2 ? `بقيت ${amount(pages)}` : t.pagesLeft(amount(pages));
-    },
+    left: (pages) => t.pagesLeft(amount(pages)),
+    outOf,
+    reviewedOf: (done, planned) => (lang === 'ar' ? `راجعت ${outOf(done, planned)}` : outOf(done, planned)),
     gregorian: (date) =>
       lang === 'ar'
         ? `${DAYS_AR[date.getDay()]} ${n(date.getDate())} ${MONTHS_AR[date.getMonth()]}`
@@ -292,7 +301,6 @@ export function makeI18n(lang: Lang): I18n {
         : p.kind === 'page'
           ? `${surahName(p.surah)}${lang === 'ar' ? '،' : ','} ${t.page(n(p.firstPage)).toLowerCase()}`
           : surahName(p.surah),
-    portionSub: (p) => (p.kind === 'page' ? '' : range(p)),
     ago: (last, today) => {
       if (!last) return t.never;
       const d = daysBetween(last, today);

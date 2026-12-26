@@ -203,3 +203,15 @@ export function planToday(
     .map(({ portion, last, done }) => ({ portion, last, done }));
   return { items, donePages, plannedPages: planned, dailyPages };
 }
+
+/**
+ * Today in whole pages, for the summary card and the widget. The three
+ * numbers always agree: done + left = planned.
+ */
+export function dayCounts(plan: Plan): { planned: number; done: number; left: number; complete: boolean } {
+  const complete = plan.items.length > 0 && plan.items.every((x) => x.done);
+  const planned = Math.max(1, Math.round(plan.plannedPages));
+  let done = complete ? planned : Math.min(planned, Math.round(plan.donePages));
+  if (!complete && done >= planned) done = planned - 1;
+  return { planned, done, left: planned - done, complete };
+}
