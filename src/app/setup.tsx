@@ -193,10 +193,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.xl, gap: space.xl, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   cell: {
-    // Six to a row.
-    width: '15%',
+    // Six to a row. A fixed height, because aspectRatio and flexGrow together
+    // leave the number sitting below the middle on iOS.
+    flexBasis: '14%',
     flexGrow: 1,
-    aspectRatio: 1,
+    height: 48,
     borderRadius: radius.m,
     borderWidth: 1,
     alignItems: 'center',

@@ -221,7 +221,7 @@ export function makeI18n(lang: Lang): I18n {
   const t = lang === 'ar' ? ar : en;
   const n = (value: number) => (lang === 'ar' ? arDigits(value) : String(value));
   const amount = (pages: number) => {
-    if (pages < 0.75) return lang === 'ar' ? 'نصف صفحة' : 'half a page';
+    if (pages > 0 && pages < 0.75) return lang === 'ar' ? 'نصف صفحة' : 'half a page';
     const rounded = Math.round(pages);
     if (lang === 'ar') {
       if (rounded === 1) return 'صفحة واحدة';

@@ -102,12 +102,15 @@ export default function Settings() {
           <Card style={styles.rowCard}>
             <View style={styles.row}>
               <Txt style={{ flex: 1 }}>{t.reminder}</Txt>
-              <Switch
-                value={reminder.on}
-                onValueChange={(on) => changeReminder({ ...reminder, on })}
-                trackColor={{ true: theme.accent }}
-                accessibilityLabel={t.reminder}
-              />
+              {/* Wrapped, because a bare Switch sits at the top of the row on iOS 26. */}
+              <View style={styles.switch}>
+                <Switch
+                  value={reminder.on}
+                  onValueChange={(on) => changeReminder({ ...reminder, on })}
+                  trackColor={{ true: theme.accent }}
+                  accessibilityLabel={t.reminder}
+                />
+              </View>
             </View>
           </Card>
           {reminder.on && (
@@ -201,4 +204,5 @@ export default function Settings() {
 const styles = StyleSheet.create({
   rowCard: { paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: space.m },
+  switch: { alignSelf: 'center', justifyContent: 'center' },
 });
