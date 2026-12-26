@@ -1,0 +1,228 @@
+import type { ReactNode } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type TextProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { useI18n } from '@/lib/i18n';
+import { radius, space, useTheme, type Theme } from '@/lib/theme';
+
+const variants = {
+  title: { fontSize: 32, fontWeight: '700', letterSpacing: -0.5 },
+  heading: { fontSize: 20, fontWeight: '700' },
+  body: { fontSize: 17, fontWeight: '400' },
+  bodyBold: { fontSize: 17, fontWeight: '600' },
+  small: { fontSize: 14, fontWeight: '400' },
+  label: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
+} satisfies Record<string, TextStyle>;
+
+type TxtProps = TextProps & {
+  variant?: keyof typeof variants;
+  color?: keyof Theme;
+  center?: boolean;
+};
+
+/** Text that follows the theme and aligns to the reading direction. */
+export function Txt({ variant = 'body', color = 'text', center, style, ...rest }: TxtProps) {
+  const theme = useTheme();
+  const { rtl } = useI18n();
+  const base = variants[variant] as TextStyle;
+  return (
+    <Text
+      {...rest}
+      style={[
+        base,
+        // Arabic has no capitals and reads badly with tracking.
+        rtl && variant === 'label' && { letterSpacing: 0, fontSize: 14 },
+        {
+          color: theme[color] as string,
+          textAlign: center ? 'center' : rtl ? 'right' : 'left',
+          writingDirection: rtl ? 'rtl' : 'ltr',
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  return <View style={[styles.card, { backgroundColor: theme.card }, style]}>{children}</View>;
+}
+
+type ButtonProps = PressableProps & {
+  label: string;
+  kind?: 'primary' | 'soft' | 'plain';
+  style?: StyleProp<ViewStyle>;
+};
+
+export function Button({ label, kind = 'primary', style, disabled, ...rest }: ButtonProps) {
+  const theme = useTheme();
+  const bg = kind === 'primary' ? theme.accent : kind === 'soft' ? theme.accentSoft : 'transparent';
+  const fg = kind === 'primary' ? theme.onAccent : theme.accent;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      {...rest}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
+        style,
+      ]}>
+      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+type SegmentedProps<T extends string | number> = {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+export function Segmented<T extends string | number>({ options, value, onChange }: SegmentedProps<T>) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.segmented, { backgroundColor: theme.cardAlt }]}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, on && { backgroundColor: theme.card }, on && styles.segmentOn]}>
+            <Text
+              numberOfLines={1}
+              style={{ color: on ? theme.text : theme.textSoft, fontWeight: on ? '600' : '500', fontSize: 15 }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Progress ring. `progress` runs from 0 to 1. */
+export function Ring({
+  progress,
+  size = 132,
+  stroke = 12,
+  children,
+}: {
+  progress: number;
+  size?: number;
+  stroke?: number;
+  children?: ReactNode;
+}) {
+  const theme = useTheme();
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, progress));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.cardAlt} strokeWidth={stroke} fill="none" />
+        {p > 0 && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={theme.accent}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={`${c * p} ${c}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** The round "done" control on a row. Filled with a tick once reviewed. */
+export function CheckCircle({ on, size = 30 }: { on: boolean; size?: number }) {
+  const theme = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 30 30">
+      <Circle
+        cx={15}
+        cy={15}
+        r={13}
+        fill={on ? theme.accent : 'none'}
+        stroke={on ? theme.accent : theme.textFaint}
+        strokeWidth={1.75}
+      />
+      {on && (
+        <Path
+          d="M9.5 15.5l3.6 3.6 7.4-8"
+          stroke={theme.onAccent}
+          strokeWidth={2.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
+    </Svg>
+  );
+}
+
+export function Chevron({ color, back }: { color: string; back?: boolean }) {
+  const { rtl } = useI18n();
+  // Points forward in the reading direction, or backward for "back".
+  const left = rtl !== !!back;
+  return (
+    <Svg width={10} height={16} viewBox="0 0 10 16">
+      <Path
+        d={left ? 'M8 2L2 8l6 6' : 'M2 2l6 6-6 6'}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.l, padding: space.l },
+  button: {
+    minHeight: 52,
+    borderRadius: radius.m,
+    paddingHorizontal: space.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: { fontSize: 17, fontWeight: '600' },
+  segmented: { flexDirection: 'row', borderRadius: radius.s + 2, padding: 3 },
+  segment: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: radius.s,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.s,
+  },
+  segmentOn: {
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+});

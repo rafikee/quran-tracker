@@ -2,30 +2,17 @@
   "expo": {
     "name": "Muraja3a",
     "slug": "quran-tracker",
-    "version": "2.0.6",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "muraja3a",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "splash": {
-        "image": "./assets/splash.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#ffffff"
-      },
       "bundleIdentifier": "com.rafikee.qurantracker",
-      "buildNumber": "2",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "usesAppleSignIn": false,
-      "entitlements": {}
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -33,21 +20,71 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.rafikee.qurantracker",
-      "versionCode": 19
+      "versionCode": 20
     },
     "web": {
+      "output": "single",
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F4EC",
+          "image": "./assets/icon.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#101311"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1F6B52"
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "groupIdentifier": "group.com.rafikee.qurantracker",
+          "widgets": [
+            {
+              "name": "WirdWidget",
+              "displayName": "Today's wird",
+              "description": "How much of today's review is done, and what comes next.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "./src/widgets/WirdWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/WirdWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
     },
     "extra": {
       "eas": {
         "projectId": "85c4e158-b73a-47ea-9b06-c77d2f907641"
       }
-    },
-    "runtimeVersion": {
-      "policy": "sdkVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/85c4e158-b73a-47ea-9b06-c77d2f907641"
     }
   }
 }

@@ -1,0 +1,49 @@
+import { AmiriQuran_400Regular, useFonts } from '@expo-google-fonts/amiri-quran';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+
+import { useI18n } from '@/lib/i18n';
+import { useKeepInSync } from '@/lib/sync';
+import { useStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ AmiriQuran_400Regular });
+  const hydrated = useStore((s) => s.hydrated);
+  const theme = useTheme();
+  const { rtl } = useI18n();
+  const ready = (fontsLoaded || !!fontError) && hydrated;
+  useKeepInSync(ready);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  const base = theme.dark ? DarkTheme : DefaultTheme;
+  const nav = {
+    ...base,
+    colors: { ...base.colors, background: theme.bg, card: theme.bg, text: theme.text, primary: theme.accent, border: theme.line },
+  };
+
+  return (
+    <ThemeProvider value={nav}>
+      {/* `direction` flips every row for Arabic without restarting the app. */}
+      <View style={{ flex: 1, backgroundColor: theme.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="reader" options={{ presentation: 'fullScreenModal', animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="setup" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="about" />
+        </Stack>
+      </View>
+    </ThemeProvider>
+  );
+}
