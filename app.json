@@ -14,7 +14,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "4"
+      "buildNumber": "5"
     },
     "android": {
       "adaptiveIcon": {
@@ -51,6 +51,12 @@
         }
       ],
       [
+        "./plugins/withWidgetFont",
+        {
+          "font": "./assets/fonts/UthmanicHafs1Ver18.ttf"
+        }
+      ],
+      [
         "expo-widgets",
         {
           "enableAndroid": true,
@@ -59,12 +65,14 @@
             {
               "name": "WirdWidget",
               "displayName": "Today's review",
-              "description": "How much of today's review is done, and what comes next.",
+              "description": "What to review next, and how much of today is left.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium",
+                  "systemLarge",
                   "accessoryCircular",
+                  "accessoryRectangular",
                   "accessoryInline"
                 ],
                 "initialLayout": "./src/widgets/WirdWidget.ios.tsx"

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 
-import type { WirdWidgetProps } from '@/widgets/types';
+import { emptyWirdProps, type WirdWidgetItem, type WirdWidgetProps } from '@/widgets/types';
 
+import { toBlocks, type Block } from './blocks';
 import { buildPortions, dayCounts, dayString, planToday } from './engine';
 import { useToday } from './hooks';
 import { makeI18n, resolveLang } from './i18n';
@@ -26,27 +27,81 @@ function getWidget(): WidgetHandle | null {
   return widget;
 }
 
-// The widget keeps its earlier Arabic wording until its redesign is agreed.
-const widgetLeft = (i18n: ReturnType<typeof makeI18n>, pages: number) =>
-  i18n.rtl ? `بقيت ${i18n.amount(pages)}` : i18n.left(pages);
+const SCHEME = 'muraja3a://';
 
-function widgetProps(day: string): WirdWidgetProps {
+/**
+ * What the widget shows on a given day. `evening` is the nudge that takes the
+ * place of the next surah when the day is ending and nothing has been ticked.
+ */
+function widgetProps(day: string, evening = false): WirdWidgetProps {
   const s = useStore.getState();
   const i18n = makeI18n(resolveLang(s.language));
+  const { t } = i18n;
   const portions = buildPortions(meta, s.memorized, s.mode, s.groupShort);
+  const base = { ...emptyWirdProps, rtl: i18n.rtl, title: t.widgetTitle };
+  if (portions.length === 0) {
+    return { ...base, state: 'empty', headline: t.widgetEmpty, inline: t.widgetEmpty, rect: t.widgetEmpty };
+  }
+
   const plan = planToday(meta, portions, s.reviews, day, s.cycleDays);
-  const next = plan.items.find((x) => !x.done);
   const { planned, done, left, complete } = dayCounts(plan);
-  return {
-    title: i18n.t.todayTitle,
-    // Whole pages, the same numbers the Today screen shows.
-    done: portions.length === 0 ? 0 : done,
-    total: portions.length === 0 ? 0 : planned,
-    status: portions.length === 0 ? i18n.t.emptyTitle : complete ? i18n.t.complete : widgetLeft(i18n, left),
-    next: next && !complete ? i18n.portionTitle(next.portion) : '',
-    rtl: i18n.rtl,
+  const waiting = toBlocks(plan.items.filter((x) => !x.done));
+  const finished = toBlocks(plan.items.filter((x) => x.done));
+  const rows = (block: Block) => block.run ?? [block.row!];
+  const item = (block: Block, isDone: boolean): WirdWidgetItem => {
+    const first = rows(block)[0].portion;
+    const last = rows(block)[rows(block).length - 1].portion;
+    const bySurah = block.run !== null || first.kind === 'surah';
+    return {
+      name: bySurah ? i18n.surahName(first.surah) : i18n.portionTitle(first),
+      naskh: bySurah && i18n.rtl,
+      // Juz and the short-surah group have no page worth naming; everything else does.
+      pages: bySurah ? (first.firstPage === last.lastPage ? `${first.firstPage}` : `${first.firstPage}–${last.lastPage}`) : '',
+      done: isDone,
+    };
   };
+  const counts = { left, done, total: planned };
+  const items = [...waiting.map((b) => item(b, false)), ...finished.map((b) => item(b, true))];
+
+  const next = waiting[0];
+  if (complete || !next) {
+    return {
+      ...base,
+      ...counts,
+      state: 'done',
+      headline: t.widgetDone,
+      sub: t.widgetDoneSub,
+      items,
+      inline: t.widgetDone,
+      rect: t.widgetDone,
+    };
+  }
+
+  const first = rows(next)[0].portion;
+  const all = rows(next).map((r) => r.portion);
+  const head = item(next, false);
+  const page = next.run ? t.page(i18n.n(first.firstPage)) : '';
+  // Arabic says only the amount; the word for "left" was what read badly.
+  const count = i18n.rtl ? i18n.amount(left) : i18n.left(left);
+  const url =
+    `${SCHEME}reader?from=${Math.min(...all.map((p) => p.firstPage))}&to=${Math.max(...all.map((p) => p.lastPage))}` +
+    `&ids=${all.map((p) => p.id).join(',')}&start=${first.firstPage}`;
+  const shared = {
+    ...base,
+    ...counts,
+    url,
+    items,
+    inline: `${head.name}${next.run ? ` ${i18n.n(first.firstPage)}` : ''} · ${count}`,
+    rect: next.run ? `${head.name}${i18n.rtl ? '،' : ','} ${page.toLowerCase()}` : head.name,
+  };
+  if (evening && done === 0) {
+    return { ...shared, state: 'waiting', headline: t.widgetWaiting, sub: i18n.amount(left), count: '' };
+  }
+  return { ...shared, state: 'next', headline: head.name, naskh: head.naskh, sub: page, count };
 }
+
+/** The hour after which an untouched day shows the nudge. */
+const EVENING = 18;
 
 /** Push today's state to the widget, and on iOS also what it should show after midnight. */
 export function syncWidget() {
@@ -55,14 +110,23 @@ export function syncWidget() {
   try {
     const now = new Date();
     if (process.env.EXPO_OS === 'ios' && w.updateTimeline) {
-      const entries = [{ date: now, props: widgetProps(dayString(now)) }];
-      for (let i = 1; i <= 3; i++) {
-        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-        entries.push({ date: midnight, props: widgetProps(dayString(midnight)) });
+      // Today, then the next three days, each with its own evening entry, so
+      // the widget keeps turning over without the app being opened.
+      const entries: { date: Date; props: WirdWidgetProps }[] = [];
+      for (let i = 0; i <= 3; i++) {
+        const start = i === 0 ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, EVENING);
+        const day = dayString(start);
+        if (start < evening) {
+          entries.push({ date: start, props: widgetProps(day) });
+          entries.push({ date: evening, props: widgetProps(day, true) });
+        } else {
+          entries.push({ date: start, props: widgetProps(day, true) });
+        }
       }
       w.updateTimeline(entries);
     } else {
-      w.updateSnapshot(widgetProps(dayString(now)));
+      w.updateSnapshot(widgetProps(dayString(now), now.getHours() >= EVENING));
     }
   } catch {
     // A widget that cannot be updated must never get in the way of the app.
