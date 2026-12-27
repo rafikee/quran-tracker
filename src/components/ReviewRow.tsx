@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import type { Block, Row } from '@/lib/blocks';
-import { statusOf } from '@/lib/engine';
+import { lastReviewed, statusOf } from '@/lib/engine';
 import { useToggleReviewed } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
 import { openPortions } from '@/lib/nav';
+import { meta } from '@/lib/quran';
 import { useStore } from '@/lib/store';
 import { radius, space, statusColor, useTheme } from '@/lib/theme';
 
@@ -46,8 +49,19 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
   const waiting = rows.filter((r) => !isDone(r));
   const allDone = waiting.length === 0;
 
+  // The short surahs group opens into one square per surah, so a single one
+  // can be ticked. Closed, it is only a name and a tick.
+  const reviews = useStore((s) => s.reviews);
+  const parts: Row[] = (block.row?.portion.parts ?? []).map((portion) => ({
+    portion,
+    last: lastReviewed(meta, portion, reviews),
+  }));
+  const someDone = parts.some(isDone) && !parts.every(isDone);
+  const [opened, setOpened] = useState(someDone);
+  const chips = block.run ? rows : opened ? parts : [];
+
   return (
-    <View style={block.run && styles.block}>
+    <View style={chips.length > 0 && styles.block}>
       <View style={styles.head}>
         <Pressable
           accessibilityRole="button"
@@ -60,6 +74,26 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
             {name}
           </Txt>
         </Pressable>
+        {parts.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={opened ? t.hideSurahs : t.showSurahs}
+            accessibilityState={{ expanded: opened }}
+            hitSlop={10}
+            onPress={() => setOpened(!opened)}
+            style={({ pressed }) => [styles.more, pressed && { opacity: 0.5 }]}>
+            <Svg width={16} height={10} viewBox="0 0 16 10">
+              <Path
+                d={opened ? 'M2 8l6-6 6 6' : 'M2 2l6 6 6-6'}
+                stroke={theme.textFaint}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </Svg>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: allDone }}
@@ -70,20 +104,23 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           <CheckCircle on={allDone} />
         </Pressable>
       </View>
-      {block.run && (
+      {chips.length > 0 && (
         <View style={styles.pages}>
-          {rows.map((r) => {
+          {chips.map((r) => {
             const done = isDone(r);
+            const bySurah = !block.run;
+            const label = bySurah ? i18n.surahName(r.portion.surah) : i18n.n(r.portion.firstPage);
             return (
               <Pressable
                 key={r.portion.id}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: done }}
-                accessibilityLabel={`${t.page(i18n.n(r.portion.firstPage))}, ${i18n.ago(r.last, today)}`}
+                accessibilityLabel={`${bySurah ? label : t.page(label)}, ${i18n.ago(r.last, today)}`}
                 onPress={() => toggle(r.portion.segs, done)}
                 onLongPress={() => openPortions(portions, r.portion.firstPage)}
                 style={({ pressed }) => [
                   styles.chip,
+                  bySurah && styles.wide,
                   {
                     backgroundColor: done ? theme.accent : theme.cardAlt,
                     borderBottomColor: done ? theme.accent : statusColor(theme, statusOf(r.last, today, cycleDays)),
@@ -91,7 +128,7 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
                   },
                 ]}>
                 <Txt variant="small" center style={{ fontWeight: '600', color: done ? theme.onAccent : theme.text }}>
-                  {i18n.n(r.portion.firstPage)}
+                  {label}
                 </Txt>
               </Pressable>
             );
@@ -138,6 +175,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   name: { flex: 1, paddingVertical: space.m },
   check: { paddingStart: space.m, paddingVertical: space.s },
+  more: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  wide: { paddingHorizontal: space.m },
   pages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   chip: {
     minWidth: 46,

@@ -35,9 +35,13 @@ export type Mode = 'page' | 'surah' | 'juz';
 /** A surah this long or shorter stays whole when reviewing by page. */
 export const SHORT_SURAH_PAGES = 1.05;
 
+/** The short surahs, Ad-Duha to An-Nas, can be reviewed as one portion. */
+export const SHORT_GROUP_FIRST = 93;
+export const SHORT_GROUP_ID = 'short';
+
 export type Portion = {
   id: string;
-  kind: 'page' | 'surah' | 'juz';
+  kind: 'page' | 'surah' | 'juz' | 'short';
   /** Indexes into meta.segments, in mushaf order. */
   segs: number[];
   /** Size in pages. */
@@ -46,6 +50,8 @@ export type Portion = {
   juz: number;
   firstPage: number;
   lastPage: number;
+  /** Only on the short surahs group: its surahs, so one can be ticked alone. */
+  parts?: Portion[];
 };
 
 export type Status = 'new' | 'fresh' | 'due' | 'late';
@@ -79,13 +85,22 @@ export function surahSizes(meta: QuranMeta): number[] {
  *   by two long surahs is one portion under the first of them.
  * - surah: every surah is one portion.
  * - juz: every juz is one portion (only its memorized part).
+ * With groupShort, in page and surah modes, the memorized surahs from Ad-Duha
+ * to An-Nas become one portion, as long as there are at least two of them.
  */
 export function buildPortions(
   meta: QuranMeta,
   memorized: Record<string, boolean | undefined>,
-  mode: Mode
+  mode: Mode,
+  groupShort = false
 ): Portion[] {
   const sizes = mode === 'page' ? surahSizes(meta) : [];
+  const shortOnes = new Set<number>();
+  if (groupShort && mode !== 'juz') {
+    for (const g of meta.segments) if (g.s >= SHORT_GROUP_FIRST && memorized[segKey(g)]) shortOnes.add(g.s);
+  }
+  const grouping = shortOnes.size >= 2;
+  const parts = new Map<number, Portion>();
   const groups = new Map<string, Portion>();
   const order: string[] = [];
   meta.segments.forEach((g, i) => {
@@ -95,6 +110,17 @@ export function buildPortions(
     if (mode === 'juz') {
       id = `j${g.j}`;
       kind = 'juz';
+    } else if (grouping && g.s >= SHORT_GROUP_FIRST) {
+      id = SHORT_GROUP_ID;
+      kind = 'short';
+      let part = parts.get(g.s);
+      if (!part) {
+        part = { id: `s${g.s}`, kind: 'surah', segs: [], size: 0, surah: g.s, juz: g.j, firstPage: g.p, lastPage: g.p };
+        parts.set(g.s, part);
+      }
+      part.segs.push(i);
+      part.size += g.w;
+      part.lastPage = g.p;
     } else if (mode === 'surah' || sizes[g.s] <= SHORT_SURAH_PAGES) {
       id = `s${g.s}`;
       kind = 'surah';
@@ -115,6 +141,8 @@ export function buildPortions(
     p.size += g.w;
     p.lastPage = g.p;
   });
+  const group = groups.get(SHORT_GROUP_ID);
+  if (group) group.parts = [...parts.values()];
   return order.map((id) => groups.get(id)!);
 }
 
@@ -201,7 +229,17 @@ export function planToday(
   const items = [...done, ...picked]
     .sort((a, b) => a.index - b.index)
     .map(({ portion, last, done }) => ({ portion, last, done }));
-  return { items, donePages, plannedPages: planned, dailyPages };
+  // Part of a picked portion may already be done today (a few of the short
+  // surahs, say). It counts as reviewed, though the portion stays in the list.
+  let partly = 0;
+  for (const x of picked) {
+    for (const i of x.portion.segs) {
+      const g = meta.segments[i];
+      const d = reviews[segKey(g)];
+      if (d && d >= today) partly += g.w;
+    }
+  }
+  return { items, donePages: donePages + partly, plannedPages: planned, dailyPages };
 }
 
 /**

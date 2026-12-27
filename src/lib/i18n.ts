@@ -87,6 +87,11 @@ const en = {
   dark: 'Dark',
   reminder: 'Daily reminder',
   reminderOn: 'Remind me',
+  shortSurahs: 'Short surahs',
+  groupShort: 'Group the short surahs',
+  groupShortHint: 'Ad-Duha to An-Nas are reviewed together, as one row.',
+  showSurahs: 'Show surahs',
+  hideSurahs: 'Hide surahs',
   reminderAt: 'Time',
   reminderTitle: 'Time for your review',
   reminderBody: 'A few pages today keep it all with you.',
@@ -134,13 +139,13 @@ const ar: typeof en = {
   late: 'متأخرة',
   new: 'لم تُراجَع بعد',
   marked: 'تمّت المراجعة',
-  undo: 'إلغاء',
+  undo: 'تراجع',
   markReviewed: 'تأكيد المراجعة',
   reviewed: 'رُوجع',
   reviewedOn: 'آخر مراجعة',
   setToday: 'راجعتُها اليوم',
   setYesterday: 'راجعتُها أمس',
-  setClear: 'إلغاء المراجعة',
+  setClear: 'لم أراجعها',
   open: 'فتح المصحف',
   cancel: 'إلغاء',
   everyDays: (d) => `ختمة كل ${d}`,
@@ -187,6 +192,11 @@ const ar: typeof en = {
   dark: 'داكن',
   reminder: 'التذكير اليومي',
   reminderOn: 'ذكّرني',
+  shortSurahs: 'قصار السور',
+  groupShort: 'تجميع قصار السور',
+  groupShortHint: 'تُراجَع السور من الضحى إلى الناس معًا في صف واحد.',
+  showSurahs: 'إظهار السور',
+  hideSurahs: 'إخفاء السور',
   reminderAt: 'الوقت',
   reminderTitle: 'حان وقت الورد',
   reminderBody: 'قليل دائم يثبّت محفوظك.',
@@ -296,9 +306,11 @@ export function makeI18n(lang: Lang): I18n {
         : `${DAYS_EN[date.getDay()]}, ${MONTHS_EN[date.getMonth()]} ${n(date.getDate())}`,
     surahName,
     portionTitle: (p) =>
-      p.kind === 'juz'
-        ? t.juz(n(p.juz))
-        : p.kind === 'page'
+      p.kind === 'short'
+        ? t.shortSurahs
+        : p.kind === 'juz'
+          ? t.juz(n(p.juz))
+          : p.kind === 'page'
           ? `${surahName(p.surah)}${lang === 'ar' ? '،' : ','} ${t.page(n(p.firstPage)).toLowerCase()}`
           : surahName(p.surah),
     ago: (last, today) => {

@@ -192,3 +192,60 @@ test('day counts are whole pages that add up', () => {
   assert.deepEqual([c.left, c.complete], [0, true]);
   assert.equal(c.done, c.planned);
 });
+
+const surahs = (...n: number[]) =>
+  Object.fromEntries(meta.segments.filter((g) => n.includes(g.s)).map((g) => [segKey(g), true]));
+
+test('short surahs: Ad-Duha to An-Nas become one portion in page and surah modes', () => {
+  for (const mode of ['page', 'surah'] as const) {
+    const portions = buildPortions(meta, juz(30), mode, true);
+    const group = portions.filter((p) => p.kind === 'short');
+    assert.equal(group.length, 1);
+    const g = group[0];
+    assert.equal(g.id, 'short');
+    assert.equal(g.parts?.length, 22);
+    assert.deepEqual([g.parts![0].surah, g.parts![21].surah], [93, 114]);
+    assert.deepEqual([g.firstPage, g.lastPage], [596, 604]);
+    assert.ok(g.size > 8.5 && g.size < 9);
+    // Nothing from the group is also listed on its own, and nothing is lost.
+    assert.ok(portions.every((p) => p.kind === 'short' || p.surah < 93));
+    assert.deepEqual(g.segs, g.parts!.flatMap((p) => p.segs));
+    const plain = buildPortions(meta, juz(30), mode, false);
+    assert.ok(Math.abs(totalPages(portions) - totalPages(plain)) < 1e-9);
+    assert.equal(plain.filter((p) => p.kind === 'short').length, 0);
+    assert.equal(plain.length, portions.length + 21);
+  }
+});
+
+test('short surahs: juz mode is untouched, and the group needs two memorized surahs', () => {
+  assert.deepEqual(buildPortions(meta, juz(30), 'juz', true), buildPortions(meta, juz(30), 'juz', false));
+  const one = buildPortions(meta, surahs(2, 112), 'surah', true);
+  assert.deepEqual(one.map((p) => p.id), ['s2', 's112']);
+  const three = buildPortions(meta, surahs(2, 112, 113, 114), 'surah', true);
+  assert.deepEqual(three.map((p) => p.id), ['s2', 'short']);
+  assert.deepEqual(three[1].parts!.map((p) => p.surah), [112, 113, 114]);
+  assert.deepEqual([three[1].firstPage, three[1].lastPage], [604, 604]);
+});
+
+test('short surahs: the group is planned in one sitting and is done only when all of it is', () => {
+  const portions = buildPortions(meta, juz(30), 'page', true);
+  const group = portions.find((p) => p.kind === 'short')!;
+  // Everything else was reviewed yesterday, so the group has waited longest.
+  const reviews: Record<string, string> = {};
+  for (const p of portions) if (p !== group) for (const i of p.segs) reviews[segKey(meta.segments[i])] = '2026-01-01';
+  let plan = planToday(meta, portions, reviews, '2026-01-02', 7);
+  assert.ok(plan.dailyPages < group.size);
+  assert.equal(plan.items[plan.items.length - 1].portion.id, 'short');
+  assert.equal(plan.items.filter((x) => x.portion.kind === 'short').length, 1);
+  // One surah ticked: the group stays in today's list, not done.
+  for (const i of group.parts![0].segs) reviews[segKey(meta.segments[i])] = '2026-01-02';
+  assert.equal(lastReviewed(meta, group, reviews), null);
+  plan = planToday(meta, portions, reviews, '2026-01-02', 7);
+  assert.equal(plan.items.find((x) => x.portion.id === 'short')?.done, false);
+  // The ticked surah counts toward today's pages.
+  assert.ok(Math.abs(plan.donePages - group.parts![0].size) < 1e-9);
+  assert.ok(plan.donePages < plan.plannedPages);
+  for (const i of group.segs) reviews[segKey(meta.segments[i])] = '2026-01-02';
+  plan = planToday(meta, portions, reviews, '2026-01-02', 7);
+  assert.equal(plan.items.find((x) => x.portion.id === 'short')?.done, true);
+});

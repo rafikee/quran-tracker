@@ -37,6 +37,7 @@ export default function Settings() {
   const language = useStore((s) => s.language);
   const appearance = useStore((s) => s.appearance);
   const reminder = useStore((s) => s.reminder);
+  const groupShort = useStore((s) => s.groupShort);
   const set = useStore((s) => s.set);
   const reset = useStore((s) => s.reset);
   const [denied, setDenied] = useState(false);
@@ -83,6 +84,26 @@ export default function Settings() {
           <Txt variant="small" color="textSoft">
             {hint}
           </Txt>
+          {mode !== 'juz' && (
+            <>
+              <Card style={styles.rowCard}>
+                <View style={styles.row}>
+                  <Txt style={{ flex: 1 }}>{t.groupShort}</Txt>
+                  <View style={[styles.switch, i18n.rtl !== I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}>
+                    <Switch
+                      value={groupShort}
+                      onValueChange={(on) => set({ groupShort: on })}
+                      trackColor={{ true: theme.accent }}
+                      accessibilityLabel={t.groupShort}
+                    />
+                  </View>
+                </View>
+              </Card>
+              <Txt variant="small" color="textSoft">
+                {t.groupShortHint}
+              </Txt>
+            </>
+          )}
         </Group>
 
         <Group title={`${t.cycle} ${i18n.days(cycleDays)}`}>
@@ -91,7 +112,7 @@ export default function Settings() {
             onChange={(d) => set({ cycleDays: d })}
             options={CYCLES.map((d) => ({ value: d, label: i18n.n(d) }))}
           />
-          {pages > 0 && (
+          {pages > 0 && mode === 'page' && (
             <Txt variant="small" color="textSoft">
               {t.perDay(i18n.amount(pages / cycleDays))}
             </Txt>

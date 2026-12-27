@@ -23,6 +23,8 @@ type State = {
   mode: Mode;
   /** Review everything once every this many days. */
   cycleDays: number;
+  /** Review the short surahs (Ad-Duha to An-Nas) as one portion. */
+  groupShort: boolean;
   language: Language;
   appearance: Appearance;
   reminder: { on: boolean; hour: number; minute: number };
@@ -40,7 +42,7 @@ type State = {
   unmark: (segs: number[]) => void;
   undoLast: () => void;
   clearUndo: () => void;
-  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'readerLayout' | 'onboarded'>>) => void;
+  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'groupShort' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'readerLayout' | 'onboarded'>>) => void;
   reset: () => void;
 };
 
@@ -51,6 +53,7 @@ const defaults = {
   before: {},
   mode: 'page' as Mode,
   cycleDays: 7,
+  groupShort: true,
   language: 'system' as Language,
   appearance: 'system' as Appearance,
   reminder: { on: false, hour: 20, minute: 0 },

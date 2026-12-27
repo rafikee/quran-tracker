@@ -26,8 +26,9 @@ export function useReview() {
   const reviews = useStore((s) => s.reviews);
   const mode = useStore((s) => s.mode);
   const cycleDays = useStore((s) => s.cycleDays);
+  const groupShort = useStore((s) => s.groupShort);
   const today = useToday();
-  const portions = useMemo(() => buildPortions(meta, memorized, mode), [memorized, mode]);
+  const portions = useMemo(() => buildPortions(meta, memorized, mode, groupShort), [memorized, mode, groupShort]);
   const plan = useMemo(
     () => planToday(meta, portions, reviews, today, cycleDays),
     [portions, reviews, today, cycleDays]

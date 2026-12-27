@@ -29,7 +29,7 @@ function getWidget(): WidgetHandle | null {
 function widgetProps(day: string): WirdWidgetProps {
   const s = useStore.getState();
   const i18n = makeI18n(resolveLang(s.language));
-  const portions = buildPortions(meta, s.memorized, s.mode);
+  const portions = buildPortions(meta, s.memorized, s.mode, s.groupShort);
   const plan = planToday(meta, portions, s.reviews, day, s.cycleDays);
   const next = plan.items.find((x) => !x.done);
   const { planned, done, left, complete } = dayCounts(plan);
@@ -105,8 +105,9 @@ export function useKeepInSync(ready: boolean) {
   const memorized = useStore((s) => s.memorized);
   const mode = useStore((s) => s.mode);
   const cycleDays = useStore((s) => s.cycleDays);
+  const groupShort = useStore((s) => s.groupShort);
   const language = useStore((s) => s.language);
   useEffect(() => {
     if (ready) syncWidget();
-  }, [ready, today, reviews, memorized, mode, cycleDays, language]);
+  }, [ready, today, reviews, memorized, mode, cycleDays, groupShort, language]);
 }
