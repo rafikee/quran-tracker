@@ -170,16 +170,13 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
                     ]}>
                     {bySurah && i18n.rtl ? naskh(label, 20) : label}
                   </Txt>
-                  {!done && (
-                    <View
-                      style={[
-                        styles.wait,
-                        {
-                          backgroundColor: statusColor(theme, statusOf(r.last, today, cycleDays)),
-                        },
-                      ]}
-                    />
-                  )}
+                  {/* Kept when ticked, without colour, so the number does not move. */}
+                  <View
+                    style={[
+                      styles.wait,
+                      !done && { backgroundColor: statusColor(theme, statusOf(r.last, today, cycleDays)) },
+                    ]}
+                  />
                 </Pressable>
               );
             })}

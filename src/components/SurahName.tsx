@@ -61,11 +61,11 @@ export function SurahName({ name, surah, color = 'text', size = 25, bold = true 
 export function ReadIcon({ faint = false }: { faint?: boolean }) {
   const theme = useTheme();
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
+    <Svg width={24} height={24} viewBox="0 0 24 24">
       <Path
         d="M12 7C10.3 5.6 7.6 5 3.5 5v13c4.1 0 6.8.6 8.5 2 1.7-1.4 4.4-2 8.5-2V5c-4.1 0-6.8.6-8.5 2zM12 7v13"
         stroke={faint ? theme.textFaint : theme.accent}
-        strokeWidth={1.8}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
