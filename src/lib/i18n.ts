@@ -289,7 +289,7 @@ export type I18n = {
   t: Strings;
   /** A number in the language's digits. */
   n: (value: number) => string;
-  /** Goes between two short facts on one line. A middle dot reads as a zero next to Arabic numerals. */
+  /** Goes between two short facts on one line. A middle dot in both languages, since the Arabic interface uses 123. */
   sep: string;
   /** A page amount such as "12 pages", rounded to whole pages. */
   amount: (pages: number) => string;
@@ -339,7 +339,7 @@ export function makeI18n(lang: Lang): I18n {
     rtl: lang === 'ar',
     t,
     n,
-    sep: lang === 'ar' ? '، ' : ' · ',
+    sep: ' · ',
     amount,
     left: (pages) => t.pagesLeft(amount(pages)),
     outOf,
