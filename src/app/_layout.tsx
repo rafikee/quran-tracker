@@ -32,7 +32,7 @@ export default function RootLayout() {
 
   // The status bar, the tab bar and the time wheel are drawn by iOS, so it has to be told the choice too.
   useEffect(() => {
-    Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
+    Appearance.setColorScheme?.(appearance === 'system' ? 'unspecified' : appearance);
   }, [appearance]);
 
   if (!ready) return null;

@@ -1,9 +1,9 @@
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useI18n } from '@/lib/i18n';
 import { meta } from '@/lib/quran';
-import { MUSHAF_FONT, space, useTheme, type Theme } from '@/lib/theme';
+import { MUSHAF_FONT, useTheme, type Theme } from '@/lib/theme';
 
 import { Txt } from './ui';
 
@@ -57,24 +57,19 @@ export function SurahName({ name, surah, color = 'text', size = 25, bold = true 
   );
 }
 
-/** A small open book and the word "Read": the quiet sign that a name opens the mushaf. */
-export function ReadHint({ faint = false }: { faint?: boolean }) {
+/** An open book: the sign, at the end of a row, that it opens the mushaf. */
+export function ReadIcon({ faint = false }: { faint?: boolean }) {
   const theme = useTheme();
-  const { t } = useI18n();
-  const color = faint ? theme.textFaint : theme.textSoft;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-      <Svg width={15} height={15} viewBox="0 0 24 24">
-        <Path
-          d="M12 7C10.3 5.6 7.6 5 3.5 5v13c4.1 0 6.8.6 8.5 2 1.7-1.4 4.4-2 8.5-2V5c-4.1 0-6.8.6-8.5 2zM12 7v13"
-          stroke={color}
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </Svg>
-      <Txt style={{ fontSize: 13, color }}>{t.read}</Txt>
-    </View>
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path
+        d="M12 7C10.3 5.6 7.6 5 3.5 5v13c4.1 0 6.8.6 8.5 2 1.7-1.4 4.4-2 8.5-2V5c-4.1 0-6.8.6-8.5 2zM12 7v13"
+        stroke={faint ? theme.textFaint : theme.accent}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
   );
 }

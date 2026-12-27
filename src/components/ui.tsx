@@ -136,7 +136,7 @@ export function Ring({
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.cardAlt} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.chip} strokeWidth={stroke} fill="none" />
         {p > 0 && (
           <Circle
             cx={size / 2}
@@ -156,29 +156,27 @@ export function Ring({
   );
 }
 
-/** The round "done" control on a row. Filled with a tick once reviewed. */
+/** The round "done" control on a row: a soft green circle, filled with a tick once reviewed. */
 export function CheckCircle({ on, size = 30, part = 0 }: { on: boolean; size?: number; part?: number }) {
   const theme = useTheme();
-  const around = 2 * Math.PI * 13;
+  const r = 12.5;
+  const around = 2 * Math.PI * r;
   return (
     <Svg width={size} height={size} viewBox="0 0 30 30">
-      <Circle
-        cx={15}
-        cy={15}
-        r={13}
-        fill={on ? theme.accent : 'none'}
-        stroke={on ? theme.accent : theme.textFaint}
-        strokeWidth={1.75}
-      />
+      {on ? (
+        <Circle cx={15} cy={15} r={14} fill={theme.accent} />
+      ) : (
+        <Circle cx={15} cy={15} r={r} fill={theme.tickFill} stroke={theme.tickLine} strokeWidth={2} />
+      )}
       {/* Partly done: that share of the ring is drawn in, starting from the top. */}
       {!on && part > 0 && (
         <Circle
           cx={15}
           cy={15}
-          r={13}
+          r={r}
           fill="none"
           stroke={theme.accent}
-          strokeWidth={2.75}
+          strokeWidth={2.6}
           strokeLinecap="round"
           strokeDasharray={`${Math.min(1, part) * around} ${around}`}
           transform="rotate(-90 15 15)"

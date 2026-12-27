@@ -9,9 +9,9 @@ import { useI18n } from '@/lib/i18n';
 import { openPortions } from '@/lib/nav';
 import { meta } from '@/lib/quran';
 import { useStore } from '@/lib/store';
-import { MUSHAF_FONT, radius, space, statusColor, useTheme } from '@/lib/theme';
+import { MUSHAF_FONT, space, statusColor, useTheme } from '@/lib/theme';
 
-import { naskh, ReadHint, SurahName } from './SurahName';
+import { naskh, ReadIcon, SurahName } from './SurahName';
 import { CheckCircle, Txt } from './ui';
 
 /** The surah a block's name opens with, if it is named after one. */
@@ -39,9 +39,10 @@ type Props = {
 };
 
 /**
- * One surah (or juz): its name, a circle that ticks all of it, and, when it is
- * reviewed page by page, one square per page under the name. The line under a
- * square is the only sign of how long that page has waited. No sentences.
+ * One surah (or juz): a circle that ticks all of it, its name, a book that
+ * opens it, and, when it is reviewed page by page, one square per page under
+ * the name. The short line in a square is the only sign of how long that page
+ * has waited. No sentences.
  */
 export function ReviewRow({ block, today, onLongPress }: Props) {
   const theme = useTheme();
@@ -70,19 +71,83 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
   const pieces = block.run ? rows : parts;
   const part = pieces.length > 0 ? pieces.filter(isDone).length / pieces.length : 0;
 
+  const open = () => openPortions(portions, (waiting[0] ?? rows[0]).portion.firstPage);
+
+  // A surah with one page to show keeps it on the name's line: no second line for one number.
+  const inline = !!block.run && chips.length === 1;
+  const squares = chips.map((r) => {
+    const done = isDone(r);
+    const bySurah = !block.run;
+    const label = bySurah ? i18n.surahName(r.portion.surah) : i18n.n(r.portion.firstPage);
+    return (
+      <Pressable
+        key={r.portion.id}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={`${bySurah ? label : t.page(label)}, ${i18n.ago(r.last, today)}`}
+        onPress={() => toggle(r.portion.segs, done)}
+        onLongPress={() => openPortions(portions, r.portion.firstPage)}
+        style={({ pressed }) => [
+          styles.chip,
+          bySurah && styles.wide,
+          {
+            backgroundColor: done ? theme.accent : theme.chip,
+            opacity: pressed ? 0.6 : 1,
+          },
+        ]}>
+        <Txt
+          variant="small"
+          center
+          style={[
+            {
+              fontWeight: '600',
+              color: done ? theme.onAccent : theme.text,
+            },
+            bySurah &&
+              i18n.rtl && {
+                fontFamily: MUSHAF_FONT,
+                fontSize: 20,
+                fontWeight: '400',
+                lineHeight: 30,
+              },
+          ]}>
+          {bySurah && i18n.rtl ? naskh(label, 20) : label}
+        </Txt>
+        {/* Kept when ticked, without colour, so the number does not move. */}
+        <View
+          style={[styles.wait, !done && { backgroundColor: statusColor(theme, statusOf(r.last, today, cycleDays)) }]}
+        />
+      </Pressable>
+    );
+  });
+
   return (
-    <View style={chips.length > 0 && styles.block}>
+    <View style={chips.length > 0 && !inline && styles.block}>
       <View style={styles.head}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: allDone }}
+          accessibilityLabel={`${t.markReviewed}: ${name}`}
+          hitSlop={10}
+          onPress={() =>
+            toggle(
+              (allDone ? rows : waiting).flatMap((r) => r.portion.segs),
+              allDone
+            )
+          }
+          style={({ pressed }) => [styles.check, pressed && { opacity: 0.5 }]}>
+          <CheckCircle on={allDone} part={part} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={name}
           accessibilityHint={t.open}
-          onPress={() => openPortions(portions, (waiting[0] ?? rows[0]).portion.firstPage)}
+          onPress={open}
           onLongPress={onLongPress}
           style={({ pressed }) => [styles.name, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
           <SurahName name={name} surah={surahOf(block)} />
-          <ReadHint />
         </Pressable>
+        {inline && squares}
         {parts.length > 0 && (
           <Pressable
             accessibilityRole="button"
@@ -104,50 +169,18 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           </Pressable>
         )}
         <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: allDone }}
-          accessibilityLabel={`${t.markReviewed}: ${name}`}
-          hitSlop={10}
-          onPress={() => toggle((allDone ? rows : waiting).flatMap((r) => r.portion.segs), allDone)}
-          style={({ pressed }) => [styles.check, pressed && { opacity: 0.5 }]}>
-          <CheckCircle on={allDone} part={part} />
+          accessibilityRole="button"
+          accessibilityLabel={`${t.read}: ${name}`}
+          hitSlop={8}
+          onPress={open}
+          style={({ pressed }) => [styles.read, pressed && { opacity: 0.5 }]}>
+          <ReadIcon />
         </Pressable>
       </View>
-      {chips.length > 0 && (
-        <View style={styles.pages}>
-          {chips.map((r) => {
-            const done = isDone(r);
-            const bySurah = !block.run;
-            const label = bySurah ? i18n.surahName(r.portion.surah) : i18n.n(r.portion.firstPage);
-            return (
-              <Pressable
-                key={r.portion.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: done }}
-                accessibilityLabel={`${bySurah ? label : t.page(label)}, ${i18n.ago(r.last, today)}`}
-                onPress={() => toggle(r.portion.segs, done)}
-                onLongPress={() => openPortions(portions, r.portion.firstPage)}
-                style={({ pressed }) => [
-                  styles.chip,
-                  bySurah && styles.wide,
-                  {
-                    backgroundColor: done ? theme.accent : theme.cardAlt,
-                    borderBottomColor: done ? theme.accent : statusColor(theme, statusOf(r.last, today, cycleDays)),
-                    opacity: pressed ? 0.6 : 1,
-                  },
-                ]}>
-                <Txt
-                  variant="small"
-                  center
-                  style={[
-                    { fontWeight: '600', color: done ? theme.onAccent : theme.text },
-                    bySurah && i18n.rtl && { fontFamily: MUSHAF_FONT, fontSize: 20, fontWeight: '400', lineHeight: 30 },
-                  ]}>
-                  {bySurah && i18n.rtl ? naskh(label, 20) : label}
-                </Txt>
-              </Pressable>
-            );
-          })}
+      {chips.length > 0 && !inline && (
+        <View style={styles.under}>
+          <View style={styles.indent} />
+          <View style={styles.pages}>{squares}</View>
         </View>
       )}
     </View>
@@ -169,44 +202,77 @@ export function DoneRow({ block, partial = false }: { block: Block; partial?: bo
   return (
     <View style={styles.head}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={name}
-        accessibilityHint={t.open}
-        onPress={() => openPortions(portions)}
-        style={({ pressed }) => [styles.name, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
-        <SurahName name={name} surah={surahOf(block)} color="textSoft" bold={false} />
-        <ReadHint faint />
-      </Pressable>
-      <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: true }}
         accessibilityLabel={`${t.markReviewed}: ${name}`}
         hitSlop={10}
-        onPress={() => toggle(portions.flatMap((p) => p.segs), true)}
+        onPress={() =>
+          toggle(
+            portions.flatMap((p) => p.segs),
+            true
+          )
+        }
         style={({ pressed }) => [styles.check, pressed && { opacity: 0.5 }]}>
         <CheckCircle on />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityHint={t.open}
+        onPress={() => openPortions(portions)}
+        style={({ pressed }) => [styles.name, styles.nameWide, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
+        <SurahName name={name} surah={surahOf(block)} color="textSoft" bold={false} />
+        <ReadIcon faint />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { paddingBottom: space.m },
-  head: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
-  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
+  block: { paddingBottom: space.m + 2 },
+  // `gap`, not start and end padding: it follows the row's direction on every platform.
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    gap: space.m,
+  },
+  name: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: space.m,
+  },
+  // A finished row is one button: the book sits at its far end.
+  nameWide: { justifyContent: 'space-between', gap: space.m },
   // The naskh names stand taller, so the row gives back some of its padding.
   nameAr: { paddingVertical: space.s },
-  check: { paddingStart: space.m, paddingVertical: space.s },
-  more: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  wide: { paddingHorizontal: space.m },
-  pages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: {
-    minWidth: 46,
-    height: 44,
-    paddingHorizontal: space.s,
-    borderRadius: radius.s,
-    borderBottomWidth: 3,
+  check: { paddingVertical: space.s },
+  more: {
+    minWidth: 30,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  read: {
+    minWidth: 30,
+    minHeight: 44,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  wide: { paddingHorizontal: space.m, height: 48 },
+  // Under the name, clear of the tick.
+  under: { flexDirection: 'row', gap: space.m },
+  indent: { width: 30 },
+  pages: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  chip: {
+    minWidth: 46,
+    height: 40,
+    paddingHorizontal: space.s,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  wait: { width: 14, height: 3, borderRadius: 2 },
 });
