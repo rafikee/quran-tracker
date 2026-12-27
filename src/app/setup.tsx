@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SurahName } from '@/components/SurahName';
 import { Button, Card, CheckCircle, Chevron, Segmented, Txt } from '@/components/ui';
 import { segKey } from '@/lib/engine';
 import { useI18n } from '@/lib/i18n';
@@ -180,7 +181,7 @@ export default function Setup() {
                     {i18n.n(n)}
                   </Txt>
                   <View style={{ flex: 1 }}>
-                    <Txt variant="bodyBold">{i18n.surahName(n)}</Txt>
+                    <SurahName name={i18n.surahName(n)} surah={n} />
                     <Txt variant="small" color="textSoft">
                       {part > 0 && part < 1
                         ? i18n.outOf(Math.max(1, Math.round(sizeOf(groups.surah[n].keys))), Math.max(1, Math.round(groups.surah[n].size)))

@@ -9,9 +9,16 @@ import { useI18n } from '@/lib/i18n';
 import { openPortions } from '@/lib/nav';
 import { meta } from '@/lib/quran';
 import { useStore } from '@/lib/store';
-import { radius, space, statusColor, useTheme } from '@/lib/theme';
+import { MUSHAF_FONT, radius, space, statusColor, useTheme } from '@/lib/theme';
 
+import { naskh, ReadHint, SurahName } from './SurahName';
 import { CheckCircle, Txt } from './ui';
+
+/** The surah a block's name opens with, if it is named after one. */
+const surahOf = (block: Block) => {
+  const p = rowsOf(block)[0].portion;
+  return block.run || p.kind === 'page' || p.kind === 'surah' ? p.surah : undefined;
+};
 
 export const rowsOf = (block: Block): Row[] => block.run ?? [block.row!];
 
@@ -72,10 +79,9 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           accessibilityHint={t.open}
           onPress={() => openPortions(portions, (waiting[0] ?? rows[0]).portion.firstPage)}
           onLongPress={onLongPress}
-          style={({ pressed }) => [styles.name, pressed && { opacity: 0.6 }]}>
-          <Txt variant="bodyBold" numberOfLines={1}>
-            {name}
-          </Txt>
+          style={({ pressed }) => [styles.name, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
+          <SurahName name={name} surah={surahOf(block)} />
+          <ReadHint />
         </Pressable>
         {parts.length > 0 && (
           <Pressable
@@ -130,8 +136,14 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
                     opacity: pressed ? 0.6 : 1,
                   },
                 ]}>
-                <Txt variant="small" center style={{ fontWeight: '600', color: done ? theme.onAccent : theme.text }}>
-                  {label}
+                <Txt
+                  variant="small"
+                  center
+                  style={[
+                    { fontWeight: '600', color: done ? theme.onAccent : theme.text },
+                    bySurah && i18n.rtl && { fontFamily: MUSHAF_FONT, fontSize: 20, fontWeight: '400', lineHeight: 30 },
+                  ]}>
+                  {bySurah && i18n.rtl ? naskh(label, 20) : label}
                 </Txt>
               </Pressable>
             );
@@ -161,10 +173,9 @@ export function DoneRow({ block, partial = false }: { block: Block; partial?: bo
         accessibilityLabel={name}
         accessibilityHint={t.open}
         onPress={() => openPortions(portions)}
-        style={({ pressed }) => [styles.name, pressed && { opacity: 0.6 }]}>
-        <Txt color="textSoft" numberOfLines={1}>
-          {name}
-        </Txt>
+        style={({ pressed }) => [styles.name, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
+        <SurahName name={name} surah={surahOf(block)} color="textSoft" bold={false} />
+        <ReadHint faint />
       </Pressable>
       <Pressable
         accessibilityRole="checkbox"
@@ -182,7 +193,9 @@ export function DoneRow({ block, partial = false }: { block: Block; partial?: bo
 const styles = StyleSheet.create({
   block: { paddingBottom: space.m },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
-  name: { flex: 1, paddingVertical: space.m },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
+  // The naskh names stand taller, so the row gives back some of its padding.
+  nameAr: { paddingVertical: space.s },
   check: { paddingStart: space.m, paddingVertical: space.s },
   more: { minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   wide: { paddingHorizontal: space.m },

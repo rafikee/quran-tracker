@@ -26,6 +26,10 @@ function getWidget(): WidgetHandle | null {
   return widget;
 }
 
+// The widget keeps its earlier Arabic wording until its redesign is agreed.
+const widgetLeft = (i18n: ReturnType<typeof makeI18n>, pages: number) =>
+  i18n.rtl ? `بقيت ${i18n.amount(pages)}` : i18n.left(pages);
+
 function widgetProps(day: string): WirdWidgetProps {
   const s = useStore.getState();
   const i18n = makeI18n(resolveLang(s.language));
@@ -38,7 +42,7 @@ function widgetProps(day: string): WirdWidgetProps {
     // Whole pages, the same numbers the Today screen shows.
     done: portions.length === 0 ? 0 : done,
     total: portions.length === 0 ? 0 : planned,
-    status: portions.length === 0 ? i18n.t.emptyTitle : complete ? i18n.t.complete : i18n.left(left),
+    status: portions.length === 0 ? i18n.t.emptyTitle : complete ? i18n.t.complete : widgetLeft(i18n, left),
     next: next && !complete ? i18n.portionTitle(next.portion) : '',
     rtl: i18n.rtl,
   };

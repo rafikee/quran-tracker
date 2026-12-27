@@ -20,11 +20,11 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { MushafPage } from '@/components/MushafPage';
 import { SurahBanner } from '@/components/SurahBanner';
 import { UndoToast } from '@/components/Overlays';
-import { Button, CheckCircle, Segmented, Txt } from '@/components/ui';
+import { Button, Segmented, Txt } from '@/components/ui';
 import { segKey } from '@/lib/engine';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
 import { arDigits, useI18n } from '@/lib/i18n';
-import { getVerses, juzOfPage, meta, segmentsByPage } from '@/lib/quran';
+import { getVerses, meta, segmentsByPage } from '@/lib/quran';
 import { useStore } from '@/lib/store';
 import { QURAN_FONT, ThemeOverride, readerTheme, space, useTheme, type Theme } from '@/lib/theme';
 
@@ -150,6 +150,17 @@ function CloseIcon({ color }: { color: string }) {
   );
 }
 
+/** An eye, struck through while the verses can be hidden, open once they are. */
+function EyeIcon({ color, slashed }: { color: string; slashed: boolean }) {
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke={color} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={1.8} fill="none" />
+      {slashed && <Path d="M4.5 4.5l15 15" stroke={color} strokeWidth={1.8} strokeLinecap="round" fill="none" />}
+    </Svg>
+  );
+}
+
 /** Three sliders: the sign for the reading options, the same in both languages. */
 function OptionsIcon({ color }: { color: string }) {
   return (
@@ -244,52 +255,63 @@ export default function Reader() {
       {!bar && <View style={{ height: insets.top }} />}
       {bar && (
       <View style={[styles.bar, { paddingTop: insets.top + space.s, borderBottomColor: theme.line }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.close} hitSlop={12} onPress={close} style={styles.barClose}>
-          <CloseIcon color={theme.accent} />
-        </Pressable>
-        <View style={styles.barTitle}>
-          <Txt variant="bodyBold" numberOfLines={1}>
-            {title}
-          </Txt>
-          <Txt variant="small" color="textSoft" numberOfLines={1}>
-            {t.page(i18n.n(current))}
-            {i18n.sep}
-            {t.juz(i18n.n(juzOfPage(current)))}
-          </Txt>
-        </View>
-        <View style={styles.barEnd}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.textOptions}
-            accessibilityState={{ expanded: options }}
-            hitSlop={8}
-            onPress={() => setOptions(!options)}
-            style={styles.barButton}>
-            <OptionsIcon color={theme.accent} />
+        <View style={styles.barStart}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={close} style={styles.barIcon}>
+            <CloseIcon color={theme.text} />
           </Pressable>
           <Pressable
             accessibilityRole="switch"
+            accessibilityLabel={hidden ? t.show : t.hide}
             accessibilityState={{ checked: hidden }}
-            hitSlop={8}
             onPress={() => {
               setHidden(!hidden);
               setRevealed({});
               setPrefs({ hideText: !hidden });
             }}
-            style={styles.barButton}>
-            <Txt variant="bodyBold" color="accent">
-              {hidden ? t.show : t.hide}
-            </Txt>
+            style={styles.barIcon}>
+            <EyeIcon color={theme.text} slashed={!hidden} />
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.textOptions}
+            accessibilityState={{ expanded: options }}
+            onPress={() => setOptions(!options)}
+            style={styles.barIcon}>
+            <OptionsIcon color={theme.text} />
+          </Pressable>
+        </View>
+        <Txt variant="small" color="textSoft" center numberOfLines={1} style={styles.barTitle}>
+          {title}
+          {' · '}
+          {i18n.n(current)}
+        </Txt>
+        <View style={styles.barEnd}>
           {here.length > 0 && (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: done }}
               accessibilityLabel={t.markReviewed}
-              hitSlop={8}
+              hitSlop={10}
               onPress={mark}
-              style={({ pressed }) => [styles.barButton, pressed && { opacity: 0.5 }]}>
-              <CheckCircle on={done} />
+              style={({ pressed }) => [
+                styles.pill,
+                { borderColor: done ? theme.accent : theme.dark ? '#4A463A' : '#B9AF98' },
+                pressed && { opacity: 0.5 },
+              ]}>
+              <Svg width={14} height={14} viewBox="0 0 14 14">
+                <Circle
+                  cx={7}
+                  cy={7}
+                  r={6.2}
+                  stroke={done ? theme.accent : theme.textSoft}
+                  strokeWidth={1.2}
+                  fill={done ? theme.accent : 'none'}
+                />
+                {done && (
+                  <Path d="M4 7.2l2.1 2.1L10 5.2" stroke={theme.onAccent} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                )}
+              </Svg>
+              <Txt style={{ fontSize: 13, fontWeight: '500', color: done ? theme.accent : theme.text }}>{t.reviewed}</Txt>
             </Pressable>
           )}
         </View>
@@ -418,13 +440,24 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: space.l,
+    // The icons carry their own side room; the pill does not.
+    paddingStart: space.xs,
+    paddingEnd: space.l - 2,
     paddingBottom: space.s,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  barClose: { width: 44, minHeight: 44, justifyContent: 'center' },
-  barEnd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.l },
-  barButton: { minHeight: 44, justifyContent: 'center' },
+  barStart: { flexDirection: 'row', alignItems: 'center' },
+  barIcon: { width: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  barEnd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 44 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    borderWidth: 1.2,
+  },
   options: {
     paddingHorizontal: space.xl,
     paddingVertical: space.l,
@@ -433,7 +466,7 @@ const styles = StyleSheet.create({
   },
   sizeRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   sizeButton: { minHeight: 44, minWidth: 56, paddingHorizontal: space.l },
-  barTitle: { flex: 1 },
+  barTitle: { flex: 1, paddingHorizontal: space.s },
   page: {
     paddingHorizontal: space.xl,
     paddingVertical: space.xl,
