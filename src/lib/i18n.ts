@@ -137,8 +137,8 @@ const ar: typeof en = {
   tabQuran: 'محفوظي',
   tabSettings: 'الإعدادات',
   todayTitle: 'ورد اليوم',
-  // The verb is feminine because what is counted, صفحة, is feminine.
-  pagesLeft: (n) => `باقي ${n}`,
+  // باقٍ is the indefinite form of the participle, so it takes tanween and no ي.
+  pagesLeft: (n) => `باقٍ ${n}`,
   read: 'اقرأ',
   widgetTitle: 'وِرد اليوم',
   widgetDone: 'تمّ وِرد اليوم',
@@ -161,7 +161,7 @@ const ar: typeof en = {
   today: 'اليوم',
   yesterday: 'أمس',
   daysAgo: (n) => `قبل ${n} يومًا`,
-  fresh: 'قريبة',
+  fresh: 'حديثة',
   due: 'حان وقتها',
   late: 'متأخرة',
   new: 'لم تُراجَع بعد',
