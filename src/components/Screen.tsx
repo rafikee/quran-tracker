@@ -33,7 +33,8 @@ export function Screen({ children }: { children: ReactNode }) {
           <Defs>
             <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={theme.bg} stopOpacity={0} />
-              <Stop offset="0.45" stopColor={theme.bg} stopOpacity={0.92} />
+              {/* Solid from the top of the tab bar down, so no row shows beside the bar. */}
+              <Stop offset="0.3" stopColor={theme.bg} stopOpacity={1} />
               <Stop offset="1" stopColor={theme.bg} stopOpacity={1} />
             </LinearGradient>
           </Defs>

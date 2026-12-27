@@ -1,10 +1,12 @@
 import { Gauge, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   containerBackground,
+  fixedSize,
   font,
   foregroundStyle,
   gaugeStyle,
   lineLimit,
+  minimumScaleFactor,
   multilineTextAlignment,
   tint,
   widgetURL,
@@ -49,7 +51,17 @@ const WirdWidget = (props: WirdWidgetProps, env: WidgetEnvironment) => {
     <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(soft), lineLimit(1)]}>{props.title}</Text>
   );
   const status = (
-    <Text modifiers={[font({ size: 17, weight: 'bold' }), lineLimit(2), multilineTextAlignment(side)]}>{props.status}</Text>
+    <Text
+      modifiers={[
+        font({ size: 17, weight: 'bold' }),
+        lineLimit(2),
+        minimumScaleFactor(0.8),
+        multilineTextAlignment(side),
+        // Without this the line is cut short instead of wrapping to its second line.
+        fixedSize({ horizontal: false, vertical: true }),
+      ]}>
+      {props.status}
+    </Text>
   );
   const next = props.next ? (
     <Text modifiers={[font({ size: 13 }), foregroundStyle(soft), lineLimit(1)]}>{props.next}</Text>

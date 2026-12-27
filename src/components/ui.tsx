@@ -157,8 +157,9 @@ export function Ring({
 }
 
 /** The round "done" control on a row. Filled with a tick once reviewed. */
-export function CheckCircle({ on, size = 30 }: { on: boolean; size?: number }) {
+export function CheckCircle({ on, size = 30, part = 0 }: { on: boolean; size?: number; part?: number }) {
   const theme = useTheme();
+  const around = 2 * Math.PI * 13;
   return (
     <Svg width={size} height={size} viewBox="0 0 30 30">
       <Circle
@@ -169,6 +170,20 @@ export function CheckCircle({ on, size = 30 }: { on: boolean; size?: number }) {
         stroke={on ? theme.accent : theme.textFaint}
         strokeWidth={1.75}
       />
+      {/* Partly done: that share of the ring is drawn in, starting from the top. */}
+      {!on && part > 0 && (
+        <Circle
+          cx={15}
+          cy={15}
+          r={13}
+          fill="none"
+          stroke={theme.accent}
+          strokeWidth={2.75}
+          strokeLinecap="round"
+          strokeDasharray={`${Math.min(1, part) * around} ${around}`}
+          transform="rotate(-90 15 15)"
+        />
+      )}
       {on && (
         <Path
           d="M9.5 15.5l3.6 3.6 7.4-8"

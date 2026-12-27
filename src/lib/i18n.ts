@@ -65,6 +65,7 @@ const en = {
   cycle: 'Finish a full round every',
   days: (n: string) => `${n} days`,
   done: 'Done',
+  close: 'Close',
   start: 'Start',
   // Reader
   hide: 'Hide',
@@ -172,6 +173,7 @@ const ar: typeof en = {
   cycle: 'ختم المراجعة كل',
   days: (n) => `${n} يومًا`,
   done: 'تم',
+  close: 'إغلاق',
   start: 'ابدأ',
   hide: 'إخفاء',
   show: 'إظهار',

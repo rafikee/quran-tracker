@@ -1,9 +1,10 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { getMushaf, type MushafLine } from '@/lib/quran';
-import { meta } from '@/lib/quran';
-import { MUSHAF_FONT, radius, type Theme } from '@/lib/theme';
+import { getMushaf, meta, segmentsByPage, type MushafLine } from '@/lib/quran';
+import { MUSHAF_FONT, type Theme } from '@/lib/theme';
+
+import { SurahBanner } from './SurahBanner';
 
 // How the 15 lines are fitted. Widths are in ems of the mushaf typeface and
 // come measured with the data, so nothing has to be drawn twice.
@@ -22,14 +23,20 @@ type Props = {
   hidden: boolean;
   revealed: Record<number, boolean>;
   onPeek: (ayah: number) => void;
+  /** Segments that were opened for review. Anything else on the page is shown faint. */
+  active: Set<number> | null;
+  /** A tap on the page that is not on a hidden verse. */
+  onTap: () => void;
 };
+
+const FAINT = 0.28;
 
 /**
  * One page of the Madinah mushaf, line for line: the same words on the same
  * lines as the printed book, stretched to the margins the way it is. It is
  * still text, so a verse can be covered and tapped.
  */
-export const MushafPage = memo(function MushafPage({ page, width, height, theme, hidden, revealed, onPeek }: Props) {
+export const MushafPage = memo(function MushafPage({ page, width, height, theme, hidden, revealed, onPeek, active, onTap }: Props) {
   const mushaf = getMushaf();
   const lines = mushaf.pages[page] ?? [];
   const widest = Math.min(width, 520) - MARGIN * 2;
@@ -42,21 +49,24 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
   const inner = Math.min(widest, base * LINE_EMS);
   const size = base * (opening ? 1.15 : 1);
 
+  // Which verses and which surah openings on this page are part of the review.
+  const mine = segmentsByPage[page].filter((i) => !active || active.has(i)).map((i) => meta.segments[i]);
+  const inReview = (ayah: number) => !active || mine.some((g) => g.a0 <= ayah && ayah <= g.a1);
+  const surahInReview = (surah: number) => !active || mine.some((g) => g.s === surah);
+  let headingSurah = 0;
+
   const row = (line: MushafLine, key: number) => {
     if (line[0] === 's') {
+      headingSurah = line[1];
       return (
-        <View key={key} style={[styles.line, { height: lineHeight }]}>
-          <View style={[styles.heading, { borderColor: theme.accent, backgroundColor: theme.accentSoft, height: lineHeight * 0.82 }]}>
-            <Text style={{ color: theme.accent, fontSize: size * 0.82, fontWeight: '700', writingDirection: 'rtl' }}>
-              سورة {meta.surahs[line[1] - 1].ar}
-            </Text>
-          </View>
+        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(line[1]) && { opacity: FAINT }]}>
+          <SurahBanner name={meta.surahs[line[1] - 1].ar} width={inner} height={lineHeight * 0.82} fontSize={size * 0.82} theme={theme} />
         </View>
       );
     }
     if (line[0] === 'b') {
       return (
-        <View key={key} style={[styles.line, { height: lineHeight }]}>
+        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(headingSurah) && { opacity: FAINT }]}>
           <Text style={{ fontFamily: MUSHAF_FONT, fontSize: size, lineHeight, color: theme.text, writingDirection: 'rtl' }}>
             {mushaf.basmala}
           </Text>
@@ -111,6 +121,7 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
                   color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
                   // The verse marker is drawn a little larger without moving the words beside it.
                   transform: w.end ? [{ scale: 1.22 }] : undefined,
+                  opacity: inReview(run.ayah) ? 1 : FAINT,
                 }}>
                 {w.text}
               </Text>
@@ -122,9 +133,9 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
   };
 
   return (
-    <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onTap} accessible={false} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: inner }}>{lines.map(row)}</View>
-    </View>
+    </Pressable>
   );
 });
 
@@ -132,11 +143,4 @@ const styles = StyleSheet.create({
   line: { alignItems: 'center', justifyContent: 'center' },
   // Words run right to left whatever the app language.
   words: { flexDirection: 'row-reverse', direction: 'ltr' },
-  heading: {
-    alignSelf: 'stretch',
-    borderWidth: 1,
-    borderRadius: radius.s,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

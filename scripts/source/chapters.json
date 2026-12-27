@@ -118,7 +118,7 @@
   },
   {
     "id": 14,
-    "name": "ابراهيم",
+    "name": "إبراهيم",
     "transliteration": "Ibrahim",
     "type": "meccan",
     "total_verses": 52,
@@ -676,7 +676,7 @@
   },
   {
     "id": 76,
-    "name": "الانسان",
+    "name": "الإنسان",
     "transliteration": "Al-Insan",
     "type": "medinan",
     "total_verses": 31,
@@ -730,7 +730,7 @@
   },
   {
     "id": 82,
-    "name": "الإنفطار",
+    "name": "الانفطار",
     "transliteration": "Al-Infitar",
     "type": "meccan",
     "total_verses": 19,
@@ -748,7 +748,7 @@
   },
   {
     "id": 84,
-    "name": "الإنشقاق",
+    "name": "الانشقاق",
     "transliteration": "Al-Inshiqaq",
     "type": "meccan",
     "total_verses": 25,

@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Appearance, View } from 'react-native';
 
 import { useI18n } from '@/lib/i18n';
 import { useKeepInSync } from '@/lib/sync';
@@ -19,6 +19,7 @@ export default function RootLayout() {
   });
   const hydrated = useStore((s) => s.hydrated);
   const theme = useTheme();
+  const appearance = useStore((s) => s.appearance);
   const { rtl } = useI18n();
   const ready = (fontsLoaded || !!fontError) && hydrated;
   useKeepInSync(ready);
@@ -26,6 +27,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  // The status bar, the tab bar and the time wheel are drawn by iOS, so it has to be told the choice too.
+  useEffect(() => {
+    Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
+  }, [appearance]);
 
   if (!ready) return null;
 

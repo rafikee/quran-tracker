@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 
 import type { Status } from './engine';
@@ -21,6 +22,10 @@ const light = {
   late: '#B4493A',
   new: '#B9B4A8',
   hidden: '#E9E4D6',
+  // The framed surah title in the reader.
+  banner: '#F1E9D2',
+  bannerLine: '#B08D3C',
+  bannerText: '#1F6B52',
 };
 
 const dark: typeof light = {
@@ -41,15 +46,56 @@ const dark: typeof light = {
   late: '#E07A68',
   new: '#55584F',
   hidden: '#262B27',
+  banner: '#1F1D15',
+  bannerLine: '#8C7535',
+  bannerText: '#E7D9AE',
 };
 
 export type Theme = typeof light;
 
+/**
+ * The reader has a page of its own: warmer paper, softer ink. Only the reader
+ * uses it; the rest of the app keeps its colours.
+ */
+export function readerTheme(t: Theme): Theme {
+  return t.dark
+    ? {
+        ...t,
+        bg: '#15140F',
+        page: '#15140F',
+        card: '#1C1A14',
+        cardAlt: '#26241C',
+        text: '#EDE6D6',
+        textSoft: '#9C9484',
+        textFaint: '#6E6858',
+        line: '#2C2A20',
+        accent: '#6FC7A3',
+        hidden: '#2A281F',
+      }
+    : {
+        ...t,
+        bg: '#FAF3E1',
+        page: '#FAF3E1',
+        card: '#FDF8EA',
+        cardAlt: '#EFE6CF',
+        text: '#2A241C',
+        textSoft: '#7A705F',
+        textFaint: '#A89F8C',
+        line: '#E6DCC2',
+        accentSoft: '#E4EAD3',
+        hidden: '#EADFC4',
+      };
+}
+
+/** Lets one screen hand its own colours to everything drawn inside it. */
+export const ThemeOverride = createContext<Theme | null>(null);
+
 export function useTheme(): Theme {
+  const override = useContext(ThemeOverride);
   const system = useColorScheme();
   const appearance = useStore((s) => s.appearance);
   const scheme = appearance === 'system' ? system : appearance;
-  return scheme === 'dark' ? dark : light;
+  return override ?? (scheme === 'dark' ? dark : light);
 }
 
 export const statusColor = (t: Theme, s: Status) => t[s];

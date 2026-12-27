@@ -18,13 +18,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { MushafPage } from '@/components/MushafPage';
-import { Button, Segmented, Txt } from '@/components/ui';
+import { SurahBanner } from '@/components/SurahBanner';
+import { UndoToast } from '@/components/Overlays';
+import { Button, CheckCircle, Segmented, Txt } from '@/components/ui';
 import { segKey } from '@/lib/engine';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
 import { arDigits, useI18n } from '@/lib/i18n';
 import { getVerses, juzOfPage, meta, segmentsByPage } from '@/lib/quran';
 import { useStore } from '@/lib/store';
-import { QURAN_FONT, radius, space, useTheme, type Theme } from '@/lib/theme';
+import { QURAN_FONT, ThemeOverride, readerTheme, space, useTheme, type Theme } from '@/lib/theme';
 
 const END_OF_AYAH = '\u06DD';
 /** Text sizes for the flowing layout. The mushaf page sets its own size from the screen. */
@@ -38,18 +40,22 @@ type PageProps = {
   hidden: boolean;
   revealed: Record<number, boolean>;
   onPeek: (ayah: number) => void;
+  /** Segments that were opened for review. Others on the page are left out. */
+  active: Set<number> | null;
+  onTap: () => void;
 };
 
 /**
  * One mushaf page: the verses that sit on that page of the Madani mushaf,
  * set in a flowing column. The text is shown exactly as stored.
  */
-const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed, onPeek }: PageProps) {
+const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed, onPeek, active, onTap }: PageProps) {
   const verses = getVerses();
   const quran = { fontFamily: QURAN_FONT, fontSize, lineHeight: fontSize * 2.15, color: theme.text } as const;
   return (
-    <ScrollView style={{ width }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-      {segmentsByPage[page].map((index) => {
+    <ScrollView style={{ width }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <Pressable onPress={onTap} style={styles.page} accessible={false}>
+      {segmentsByPage[page].filter((index) => !active || active.has(index)).map((index) => {
         const g = meta.segments[index];
         const surah = meta.surahs[g.s - 1];
         const opens = g.a0 === surah.start;
@@ -78,9 +84,7 @@ const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed
         return (
           <View key={index} style={{ gap: space.s }}>
             {opens && (
-              <View style={[styles.surahHeader, { borderColor: theme.accent, backgroundColor: theme.accentSoft }]}>
-                <Text style={[styles.surahName, { color: theme.accent }]}>سورة {surah.ar}</Text>
-              </View>
+              <SurahBanner name={surah.ar} width={Math.min(width, 640) - space.xl * 2} height={44} fontSize={20} theme={theme} />
             )}
             {opens && surah.basmala > 0 && (
               <Text style={[quran, styles.basmala]}>{verses[g.a0].slice(0, surah.basmala)}</Text>
@@ -89,6 +93,7 @@ const Page = memo(function Page({ page, width, theme, fontSize, hidden, revealed
           </View>
         );
       })}
+      </Pressable>
     </ScrollView>
   );
 });
@@ -136,6 +141,15 @@ function Verse({ text, mark, covered, style, bar, onPress }: VerseProps) {
   );
 }
 
+/** A plain cross, to leave the reader. */
+function CloseIcon({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 22 22">
+      <Path d="M5 5l12 12M17 5L5 17" stroke={color} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+    </Svg>
+  );
+}
+
 /** Three sliders: the sign for the reading options, the same in both languages. */
 function OptionsIcon({ color }: { color: string }) {
   return (
@@ -148,7 +162,8 @@ function OptionsIcon({ color }: { color: string }) {
 }
 
 export default function Reader() {
-  const theme = useTheme();
+  const appTheme = useTheme();
+  const theme = useMemo(() => readerTheme(appTheme), [appTheme]);
   const i18n = useI18n();
   const { t } = i18n;
   const insets = useSafeAreaInsets();
@@ -170,6 +185,9 @@ export default function Reader() {
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
   const layout = useStore((s) => s.readerLayout);
   const [options, setOptions] = useState(false);
+  // The bar can be tapped away so the page has the whole screen.
+  const [bar, setBar] = useState(true);
+  const onTap = useCallback(() => setBar((b) => !b), []);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const sizeIndex = SIZES.reduce((best, v, i) => (Math.abs(v - fontScale) < Math.abs(SIZES[best] - fontScale) ? i : best), 0);
   const [current, setCurrent] = useState(startPage);
@@ -204,30 +222,42 @@ export default function Reader() {
   const nextPage = Math.max(...here.map((p) => p.lastPage), current) + 1;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  const surahsHere = [...new Set(segmentsByPage[current].map((i) => meta.segments[i].s))];
+  // What was opened, as segments. A page can also hold the end of the surah
+  // before or the start of the one after, which are not part of this review.
+  const active = useMemo(() => (opened.length > 0 ? new Set(opened.flatMap((p) => p.segs)) : null), [opened]);
+  const onPage = segmentsByPage[current].filter((i) => !active || active.has(i));
+  const surahsHere = [...new Set((onPage.length > 0 ? onPage : segmentsByPage[current]).map((i) => meta.segments[i].s))];
+  const mark = () => {
+    toggle(segsHere, done);
+    if (done) return;
+    // Move on to the next page that was opened, or finish.
+    if (nextPage <= to) list.current?.scrollToIndex({ index: nextPage - from, animated: true });
+    else close();
+  };
   const title = surahsHere.length > 2
     ? `${i18n.surahName(surahsHere[0])} – ${i18n.surahName(surahsHere[surahsHere.length - 1])}`
     : surahsHere.map(i18n.surahName).join(i18n.sep);
 
   return (
+    <ThemeOverride.Provider value={theme}>
     <View style={{ flex: 1, backgroundColor: theme.page, direction: i18n.rtl ? 'rtl' : 'ltr' }}>
+      {!bar && <View style={{ height: insets.top }} />}
+      {bar && (
       <View style={[styles.bar, { paddingTop: insets.top + space.s, borderBottomColor: theme.line }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.done} hitSlop={12} onPress={close} style={styles.barSide}>
-          <Txt variant="bodyBold" color="accent">
-            {t.done}
-          </Txt>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.close} hitSlop={12} onPress={close} style={styles.barClose}>
+          <CloseIcon color={theme.accent} />
         </Pressable>
         <View style={styles.barTitle}>
-          <Txt variant="bodyBold" center numberOfLines={1}>
+          <Txt variant="bodyBold" numberOfLines={1}>
             {title}
           </Txt>
-          <Txt variant="small" color="textSoft" center>
+          <Txt variant="small" color="textSoft" numberOfLines={1}>
             {t.page(i18n.n(current))}
             {i18n.sep}
             {t.juz(i18n.n(juzOfPage(current)))}
           </Txt>
         </View>
-        <View style={[styles.barSide, styles.barEnd]}>
+        <View style={styles.barEnd}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.textOptions}
@@ -251,10 +281,22 @@ export default function Reader() {
               {hidden ? t.show : t.hide}
             </Txt>
           </Pressable>
+          {here.length > 0 && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: done }}
+              accessibilityLabel={t.markReviewed}
+              hitSlop={8}
+              onPress={mark}
+              style={({ pressed }) => [styles.barButton, pressed && { opacity: 0.5 }]}>
+              <CheckCircle on={done} />
+            </Pressable>
+          )}
         </View>
       </View>
+      )}
 
-      {options && (
+      {bar && options && (
         <View style={[styles.options, { backgroundColor: theme.card, borderBottomColor: theme.line }]}>
           <Txt variant="label" color="textSoft">
             {t.layout}
@@ -318,7 +360,7 @@ export default function Reader() {
             scrollEventThrottle={32}
             getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
             initialScrollIndex={startPage - from}
-            extraData={[hidden, revealed, theme, fontScale, layout, area]}
+            extraData={[hidden, revealed, theme, fontScale, layout, area, active]}
             renderItem={({ item }) =>
               layout === 'mushaf' ? (
                 <MushafPage
@@ -329,6 +371,8 @@ export default function Reader() {
                   hidden={hidden}
                   revealed={revealed}
                   onPeek={onPeek}
+                  active={active}
+                  onTap={onTap}
                 />
               ) : (
                 <Page
@@ -339,6 +383,8 @@ export default function Reader() {
                   hidden={hidden}
                   revealed={revealed}
                   onPeek={onPeek}
+                  active={active}
+                  onTap={onTap}
                 />
               )
             }
@@ -346,32 +392,21 @@ export default function Reader() {
         )}
       </View>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.m, borderTopColor: theme.line }]}>
-        {hidden && (
+      {/* All that stays at the bottom: the mushaf page number, small and grey. */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom - 16, space.s) }]}>
+        {bar && hidden && (
           <Txt variant="small" color="textSoft" center>
             {t.tapToPeek}
           </Txt>
         )}
-        {here.length > 0 && (
-          <Button
-            kind={done ? 'soft' : 'primary'}
-            label={done ? `✓  ${t.reviewed}` : t.markReviewed}
-            onPress={() => {
-              toggle(segsHere, done);
-              if (done) return;
-              // Move on to the next page that was opened, or finish.
-              if (nextPage <= to) list.current?.scrollToIndex({ index: nextPage - from, animated: true });
-              else close();
-            }}
-          />
-        )}
-        {pages.length > 1 && (
-          <Txt variant="small" color="textFaint" center>
-            {t.pageOf(i18n.n(current - from + 1), i18n.n(pages.length))}
-          </Txt>
-        )}
+        <Txt variant="small" color="textFaint" center accessibilityLabel={t.page(i18n.n(current))}>
+          {i18n.n(current)}
+        </Txt>
       </View>
+      {/* Low enough to sit over the page number, clear of the last line of the page. */}
+      <UndoToast bottom={8 - space.l} />
     </View>
+    </ThemeOverride.Provider>
   );
 }
 
@@ -387,7 +422,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.s,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  barSide: { width: 104, minHeight: 44, justifyContent: 'center' },
+  barClose: { width: 44, minHeight: 44, justifyContent: 'center' },
   barEnd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.l },
   barButton: { minHeight: 44, justifyContent: 'center' },
   options: {
@@ -407,20 +442,8 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
   },
-  surahHeader: {
-    borderWidth: 1,
-    borderRadius: radius.s,
-    paddingVertical: space.s,
-    alignItems: 'center',
-  },
-  surahName: { fontSize: 20, fontWeight: '700', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', writingDirection: 'rtl' },
   verses: { textAlign: 'justify', writingDirection: 'rtl' },
   verse: { textAlign: 'right', writingDirection: 'rtl' },
-  footer: {
-    paddingHorizontal: space.xl,
-    paddingTop: space.m,
-    gap: space.s,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  footer: { paddingHorizontal: space.xl, paddingTop: space.xs, gap: 2 },
 });

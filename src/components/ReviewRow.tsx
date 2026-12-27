@@ -59,6 +59,9 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
   const someDone = parts.some(isDone) && !parts.every(isDone);
   const [opened, setOpened] = useState(someDone);
   const chips = block.run ? rows : opened ? parts : [];
+  // How much of the row is done today, for the ring around the tick.
+  const pieces = block.run ? rows : parts;
+  const part = pieces.length > 0 ? pieces.filter(isDone).length / pieces.length : 0;
 
   return (
     <View style={chips.length > 0 && styles.block}>
@@ -101,7 +104,7 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           hitSlop={10}
           onPress={() => toggle((allDone ? rows : waiting).flatMap((r) => r.portion.segs), allDone)}
           style={({ pressed }) => [styles.check, pressed && { opacity: 0.5 }]}>
-          <CheckCircle on={allDone} />
+          <CheckCircle on={allDone} part={part} />
         </Pressable>
       </View>
       {chips.length > 0 && (
