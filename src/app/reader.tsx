@@ -2,7 +2,11 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
   FlatList,
+  LayoutAnimation,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,6 +35,8 @@ import { QURAN_FONT, ThemeOverride, readerTheme, space, useTheme, type Theme } f
 const END_OF_AYAH = '\u06DD';
 /** Text sizes for the flowing layout. The mushaf page sets its own size from the screen. */
 const SIZES = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+/** How long the top bar takes to come or go, and the page with it. */
+const BAR_MS = 220;
 
 type PageProps = {
   page: number;
@@ -198,8 +204,39 @@ export default function Reader() {
   const [options, setOptions] = useState(false);
   // The bar can be tapped away so the page has the whole screen.
   const [bar, setBar] = useState(true);
-  const onTap = useCallback(() => setBar((b) => !b), []);
-  const [area, setArea] = useState({ width: 0, height: 0 });
+  // The bar lies over the top of the page area and the page is given the room
+  // under it, so showing or hiding it is one change of layout that can be eased.
+  // Were the bar in the flow, the page would first jump and only then be re-spaced.
+  const [total, setTotal] = useState(0);
+  const [chrome, setChrome] = useState(0);
+  const [numberHeight, setNumberHeight] = useState(0);
+  const [hintHeight, setHintHeight] = useState(0);
+  const [barOpacity] = useState(() => new Animated.Value(1));
+  const calm = useRef(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((on) => (calm.current = on)).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (on) => (calm.current = on));
+    return () => sub.remove();
+  }, []);
+  const shown = useRef(true);
+  const onTap = useCallback(() => {
+    const next = !shown.current;
+    shown.current = next;
+    // With Reduce Motion on, the bar still fades but the page does not travel.
+    if (!calm.current) LayoutAnimation.configureNext(LayoutAnimation.create(BAR_MS, 'easeInEaseOut', 'opacity'));
+    setBar(next);
+  }, []);
+  // The bar fades as the page starts to move. Coming back, it waits for the
+  // first line to be out from under it.
+  useEffect(() => {
+    Animated.timing(barOpacity, {
+      toValue: bar ? 1 : 0,
+      duration: bar ? BAR_MS * 0.75 : BAR_MS * 0.5,
+      delay: bar ? BAR_MS * 0.25 : 0,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  }, [bar, barOpacity]);
   const sizeIndex = SIZES.reduce((best, v, i) => (Math.abs(v - fontScale) < Math.abs(SIZES[best] - fontScale) ? i : best), 0);
   const [current, setCurrent] = useState(startPage);
   const list = useRef<FlatList<number>>(null);
@@ -245,15 +282,27 @@ export default function Reader() {
     if (nextPage <= to) list.current?.scrollToIndex({ index: nextPage - from, animated: true });
     else close();
   };
+  const hint = bar && hidden;
+  const footerBottom = Math.max(insets.bottom - 16, space.s);
+  const footer = space.xs + (hint ? hintHeight + 2 : 0) + numberHeight + footerBottom;
+  const top = bar ? chrome : insets.top;
+  const area = { width, height: Math.max(0, total - footer - top) };
+  const ready = total > 0 && chrome > 0 && numberHeight > 0 && hintHeight > 0;
   const title = surahsHere.length > 2
     ? `${i18n.surahName(surahsHere[0])} – ${i18n.surahName(surahsHere[surahsHere.length - 1])}`
     : surahsHere.map(i18n.surahName).join(i18n.sep);
 
   return (
     <ThemeOverride.Provider value={theme}>
-    <View style={{ flex: 1, backgroundColor: theme.page, direction: i18n.rtl ? 'rtl' : 'ltr' }}>
-      {!bar && <View style={{ height: insets.top }} />}
-      {bar && (
+    <View
+      style={{ flex: 1, backgroundColor: theme.page, direction: i18n.rtl ? 'rtl' : 'ltr' }}
+      onLayout={(e) => setTotal(e.nativeEvent.layout.height)}>
+      <Animated.View
+        style={[styles.chrome, { opacity: barOpacity }]}
+        pointerEvents={bar ? 'auto' : 'none'}
+        accessibilityElementsHidden={!bar}
+        importantForAccessibility={bar ? 'auto' : 'no-hide-descendants'}
+        onLayout={(e) => setChrome(e.nativeEvent.layout.height)}>
       <View style={[styles.bar, { paddingTop: insets.top + space.s, borderBottomColor: theme.line }]}>
         <View style={styles.barStart}>
           <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={close} style={styles.barIcon}>
@@ -316,9 +365,8 @@ export default function Reader() {
           )}
         </View>
       </View>
-      )}
 
-      {bar && options && (
+      {options && (
         <View style={[styles.options, { backgroundColor: theme.card, borderBottomColor: theme.line }]}>
           <Txt variant="label" color="textSoft">
             {t.layout}
@@ -358,14 +406,10 @@ export default function Reader() {
           )}
         </View>
       )}
+      </Animated.View>
       {/* The mushaf turns right to left whatever the app language. */}
-      <View
-        style={{ flex: 1 }}
-        onLayout={(e) => {
-          const { width: w, height: h } = e.nativeEvent.layout;
-          if (w !== area.width || h !== area.height) setArea({ width: w, height: h });
-        }}>
-        {area.height > 0 && (
+      <View style={{ flex: 1 }}>
+        {ready && area.height > 0 && (
           <FlatList
             ref={list}
             style={{ flex: 1, direction: 'ltr' }}
@@ -382,9 +426,10 @@ export default function Reader() {
             scrollEventThrottle={32}
             getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
             initialScrollIndex={startPage - from}
-            extraData={[hidden, revealed, theme, fontScale, layout, area, active]}
-            renderItem={({ item }) =>
-              layout === 'mushaf' ? (
+            extraData={[hidden, revealed, theme, fontScale, layout, area.height, top, active]}
+            renderItem={({ item }) => (
+              <View style={{ width, paddingTop: top }}>
+              {layout === 'mushaf' ? (
                 <MushafPage
                   page={item}
                   width={width}
@@ -408,20 +453,37 @@ export default function Reader() {
                   active={active}
                   onTap={onTap}
                 />
-              )
-            }
+              )}
+              </View>
+            )}
           />
         )}
       </View>
 
       {/* All that stays at the bottom: the mushaf page number, small and grey. */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom - 16, space.s) }]}>
-        {bar && hidden && (
-          <Txt variant="small" color="textSoft" center>
+      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
+        {/* Never seen: it is here so the height of the hint is known before the hint is shown. */}
+        <Txt
+          variant="small"
+          center
+          numberOfLines={1}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onLayout={(e) => setHintHeight(e.nativeEvent.layout.height)}
+          style={styles.measure}>
+          {t.tapToPeek}
+        </Txt>
+        {hint && (
+          <Txt variant="small" color="textSoft" center numberOfLines={1}>
             {t.tapToPeek}
           </Txt>
         )}
-        <Txt variant="small" color="textFaint" center accessibilityLabel={t.page(i18n.n(current))}>
+        <Txt
+          variant="small"
+          color="textFaint"
+          center
+          accessibilityLabel={t.page(i18n.n(current))}
+          onLayout={(e) => setNumberHeight(e.nativeEvent.layout.height)}>
           {i18n.n(current)}
         </Txt>
       </View>
@@ -437,6 +499,8 @@ function clampPage(n: number) {
 }
 
 const styles = StyleSheet.create({
+  chrome: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
+  measure: { position: 'absolute', left: space.xl, right: space.xl, opacity: 0 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
