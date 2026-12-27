@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { basmalaGlyphs, glyphTable, usePageFont, type GlyphLine } from '@/lib/pageFonts';
 import { getMushaf, meta, segmentsByPage, type MushafLine } from '@/lib/quran';
 import { MUSHAF_FONT, type Theme } from '@/lib/theme';
 
@@ -14,6 +15,10 @@ const MIN_GAP = 0.15; // below this a line is set slightly smaller instead
 const LOOSE_GAP = 1.1; // above this a line is short, and is centred instead of stretched
 const MARGIN = 14;
 const AYAH_END = /^[\u0660-\u0669]+$/;
+// The page fonts are drawn for a line spacing of about one and a half times their size.
+const GLYPH_LINE = 1.55;
+// A line this close to the full width is set to meet both margins exactly.
+const GLYPH_FULL = 0.97;
 
 type Props = {
   page: number;
@@ -52,6 +57,13 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
   // Which verses and which surah openings on this page are part of the review.
   const mine = segmentsByPage[page].filter((i) => !active || active.has(i)).map((i) => meta.segments[i]);
   const inReview = (ayah: number) => !active || mine.some((g) => g.a0 <= ayah && ayah <= g.a1);
+  // The newer print carries a few verses over to the next page, so there the whole review counts.
+  const opened = active ? [...active].map((i) => meta.segments[i]) : null;
+  const glyphInReview = (ayah: number) => !opened || opened.some((g) => g.a0 <= ayah && ayah <= g.a1);
+
+  // The page's own font, once it is on the phone and has passed its check.
+  const families = usePageFont(page);
+  const glyphs = families ? glyphTable().pages[page] : null;
   const surahInReview = (surah: number) => !active || mine.some((g) => g.s === surah);
   let headingSurah = 0;
 
@@ -132,9 +144,80 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
     );
   };
 
+  // The same fifteen rows of the same height, so nothing moves when the page font arrives.
+  const glyphRow = (line: GlyphLine, key: number) => {
+    if (!families || !glyphs) return null;
+    const natural = Math.min(inner / glyphs.em, lineHeight / GLYPH_LINE);
+    if (line[0] === 's') return row(line, key);
+    if (line[0] === 'b') {
+      return (
+        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(headingSurah) && { opacity: FAINT }]}>
+          <Text
+            accessibilityLabel={mushaf.basmala}
+            style={{ fontFamily: families.basmala, fontSize: natural * 1.2, lineHeight, color: theme.text }}>
+            {basmalaGlyphs()}
+          </Text>
+        </View>
+      );
+    }
+    const [, ems, ...groups] = line;
+    const fits = natural * glyphs.em >= inner * 0.999;
+    const font = fits && ems >= glyphs.em * GLYPH_FULL ? inner / ems : Math.min(natural, inner / ems);
+    const runs: { covered: boolean; ayah: number; words: { text: string; end: boolean; key: string }[] }[] = [];
+    for (const [ayah, text, marked] of groups) {
+      const words = text.split('\t');
+      words.forEach((word, i) => {
+        const end = marked === 1 && i === words.length - 1;
+        const covered = hidden && !revealed[ayah] && !end;
+        const last = runs[runs.length - 1];
+        const item = { text: word, end, key: `${ayah}.${i}` };
+        if (last && last.covered === covered && (!covered || last.ayah === ayah)) last.words.push(item);
+        else runs.push({ covered, ayah, words: [item] });
+      });
+    }
+    // Screen readers get the words themselves. The glyph codes mean nothing outside their font.
+    const plain = lines[key];
+    const spoken = plain?.[0] === 't' ? plain.slice(3).map((g) => (g as [number, string])[1].replace(/\t/g, ' ')).join(' ') : undefined;
+    return (
+      <View
+        key={key}
+        accessible={!hidden && !!spoken}
+        accessibilityLabel={hidden ? undefined : spoken}
+        style={[styles.line, styles.words, { height: lineHeight }]}>
+        {runs.map((run) => (
+          <View
+            key={run.words[0].key}
+            style={[
+              styles.words,
+              { height: lineHeight - 8, alignItems: 'center' },
+              run.covered && { backgroundColor: theme.hidden, borderRadius: 6 },
+            ]}>
+            {run.words.map((w) => (
+              <Text
+                key={w.key}
+                onPress={hidden ? () => onPeek(run.ayah) : undefined}
+                suppressHighlighting
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={{
+                  fontFamily: families.page,
+                  fontSize: font,
+                  lineHeight,
+                  color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
+                  opacity: glyphInReview(run.ayah) ? 1 : FAINT,
+                }}>
+                {w.text}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  };
+
   return (
     <Pressable onPress={onTap} accessible={false} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: inner }}>{lines.map(row)}</View>
+      <View style={{ width: inner }}>{glyphs ? glyphs.lines.map(glyphRow) : lines.map(row)}</View>
     </Pressable>
   );
 });

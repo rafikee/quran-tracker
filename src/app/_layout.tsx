@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Appearance, View } from 'react-native';
 
+import { usePageFontQueue } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
 import { useKeepInSync } from '@/lib/sync';
 import { useStore } from '@/lib/store';
@@ -23,6 +24,7 @@ export default function RootLayout() {
   const { rtl } = useI18n();
   const ready = (fontsLoaded || !!fontError) && hydrated;
   useKeepInSync(ready);
+  usePageFontQueue(ready);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -46,7 +48,13 @@ export default function RootLayout() {
       {/* `direction` flips every row for Arabic without restarting the app. */}
       <View style={{ flex: 1, backgroundColor: theme.bg, direction: rtl ? 'rtl' : 'ltr' }}>
         <StatusBar style={theme.dark ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.bg },
+            // Each screen tells iOS its status bar colour, or a modal keeps the one it opened with.
+            statusBarStyle: theme.dark ? 'light' : 'dark',
+          }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="reader" options={{ presentation: 'fullScreenModal', animation: 'fade_from_bottom' }} />
           <Stack.Screen name="setup" options={{ presentation: 'modal' }} />

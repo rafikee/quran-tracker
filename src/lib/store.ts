@@ -33,6 +33,11 @@ type State = {
   fontScale: number;
   /** Reader: the printed mushaf page line for line, or text that flows and can be resized. */
   readerLayout: 'mushaf' | 'flow';
+  /**
+   * Mushaf page fonts: download what is memorized, the whole mushaf, or
+   * (after freeing space) only the pages that are opened.
+   */
+  pageFonts: 'auto' | 'all' | 'onOpen';
   /** Not saved. Lets the last marking be undone. */
   undo: Undo | null;
 
@@ -42,7 +47,7 @@ type State = {
   unmark: (segs: number[]) => void;
   undoLast: () => void;
   clearUndo: () => void;
-  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'groupShort' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'readerLayout' | 'onboarded'>>) => void;
+  set: (patch: Partial<Pick<State, 'mode' | 'cycleDays' | 'groupShort' | 'language' | 'appearance' | 'reminder' | 'hideText' | 'fontScale' | 'readerLayout' | 'pageFonts' | 'onboarded'>>) => void;
   reset: () => void;
 };
 
@@ -60,6 +65,7 @@ const defaults = {
   hideText: false,
   fontScale: 1,
   readerLayout: 'mushaf' as 'mushaf' | 'flow',
+  pageFonts: 'auto' as 'auto' | 'all' | 'onOpen',
 };
 
 export const useStore = create<State>()(
@@ -76,7 +82,8 @@ export const useStore = create<State>()(
             if (value) memorized[k] = true;
             else delete memorized[k];
           }
-          return { memorized };
+          // Adding to what is memorized starts the page downloads again after space was freed.
+          return value && s.pageFonts === 'onOpen' ? { memorized, pageFonts: 'auto' as const } : { memorized };
         }),
 
       markReviewed: (segs, day) =>

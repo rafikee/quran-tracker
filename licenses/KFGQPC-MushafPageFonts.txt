@@ -1,0 +1,54 @@
+Mushaf page fonts of the Madinah mushaf (QCF, one font file per page, 604 pages)
+
+These fonts are the work and the property of the King Fahd Glorious Quran Printing
+Complex (KFGQPC), Madinah, Kingdom of Saudi Arabia. The font files name the Complex
+in their copyright field ("King Fahad Complex, All rights reserved.") and carry no
+licence text of their own.
+
+They are not shipped inside this app. The app downloads them page by page from
+https://fonts.barada.dev, where they are hosted for this app only. The files are
+used unmodified and free of charge: byte for byte the files published in the
+Quran.com frontend (github.com/quran/quran.com-frontend-next, public/fonts/quran/hafs,
+commit 4e2473e7fc659554f493234833f2466146a0c5b4), with no subsetting, renaming of
+glyphs or conversion. The sha256 of every file is in src/data/page-fonts-v1.json and
+src/data/page-fonts-v2.json, and the app checks each file against it before using it.
+
+--- Terms of use ---
+From the Complex's page for the digital Madinah mushaf, "حقوق الاستخدام" (Terms of use),
+https://dm.qurancomplex.gov.sa/copyright-2/ as archived on 19 August 2019:
+http://web.archive.org/web/20190819034348/https://dm.qurancomplex.gov.sa/copyright-2/
+
+  بناء على موافقة معالي وزير الشؤون الإسلامية والدعوة والإرشاد، المشرف العام على مجمع
+  الملك فهد لطباعة المصحف الشريف، يتشـرَّف المجمع بإتاحة نسخة رقمية كاملة من مصحف المدينة
+  النبوية المطبوع في المجمع، وذلك بالصيغ التالية:
+  • رسم المتجهات Illustrator
+  • وثيقة بي دي إف PDF
+  • صور ذات جودة عالية Images
+  • خط حاسوبي True Type Font
+  ويمكن استخدام النسخة المذكورة مجاناً في المجالات الشخصية والأعمال الفردية كافة، وأعمال
+  الجهات الحكومية والجهات والمؤسسات الخاصة والأهلية، وأعمال الطباعة الورقية*، والنشـر
+  المكتبي والإعلامي، ومواقع الإنترنت والبرامج الحاسوبية وغيرها، وذلك داخل المملكة العربية
+  السعودية وخارجها.
+  * أعمال طباعة المصاحف داخل المملكة واستيرادها من الخارج لغرض البيع التجاري تخضع للأمر
+  السامي الكريم ذي الرقم 136 / 8 المؤرخ في 1 / 2 / 1406هـ وأكّد على ذلك الأمر السامي الكريم
+  رقم 9 / ب / 46356 بتاريخ 28 / 9 / 1424هـ. والذي وجه بمنع طباعة المصاحف في الداخل في غير
+  المجمع، وكذلك منع استيرادها من الخارج لغرض البيع التجاري.
+
+Our translation, for convenience only; the Arabic above is the text that counts:
+
+  With the approval of His Excellency the Minister of Islamic Affairs, Dawah and
+  Guidance, General Supervisor of the King Fahd Glorious Quran Printing Complex, the
+  Complex is honoured to make available a complete digital copy of the Madinah mushaf
+  printed at the Complex, in these formats: vector artwork (Illustrator), PDF document,
+  high-quality images, computer font (True Type Font).
+  This copy may be used free of charge in all personal and individual work, in the work
+  of government bodies and of private and non-profit bodies and institutions, in paper
+  printing*, in desktop and media publishing, on websites, in computer software and
+  elsewhere, inside the Kingdom of Saudi Arabia and outside it.
+  * Printing mushafs inside the Kingdom, and importing them for commercial sale, is
+  governed by Royal Order 136/8 of 1/2/1406 AH, confirmed by Royal Order 9/B/46356 of
+  28/9/1424 AH, which forbids printing mushafs inside the Kingdom anywhere but the
+  Complex and importing them for commercial sale.
+
+The terms say nothing either way about hosting the files for download. This app is
+free, has no advertising, and serves the files only so that the app can draw the page.

@@ -10,6 +10,7 @@ import { Card, Chevron, Segmented, Txt } from '@/components/ui';
 import type { Mode } from '@/lib/engine';
 import { useReview } from '@/lib/hooks';
 import { AR_NATIVE_DIGITS, useI18n } from '@/lib/i18n';
+import { PAGE_COUNT, PAGE_FONTS_ON, freePageFontSpace, usePageFontUsage, wholeMushafBytes } from '@/lib/pageFonts';
 import { useStore, type Appearance, type Language } from '@/lib/store';
 import { applyReminder } from '@/lib/sync';
 import { space, useTheme } from '@/lib/theme';
@@ -43,6 +44,11 @@ export default function Settings() {
   const [denied, setDenied] = useState(false);
   const [picking, setPicking] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const [freeing, setFreeing] = useState(false);
+  const pageFonts = useStore((s) => s.pageFonts);
+  const usage = usePageFontUsage();
+  // Whole megabytes, with one decimal while the number is small enough for it to matter.
+  const mb = (bytes: number) => (bytes > 0 && bytes < 9.95e6 ? (bytes / 1e6).toFixed(1) : i18n.n(Math.round(bytes / 1e6)));
 
   const changeReminder = async (next: typeof reminder) => {
     set({ reminder: next });
@@ -204,6 +210,47 @@ export default function Settings() {
           />
         </Group>
 
+        {PAGE_FONTS_ON && (
+          <Group title={t.fontsTitle}>
+            <Card style={styles.rowCard}>
+              <View style={styles.row}>
+                <Txt style={{ flex: 1 }}>{t.fontsDownloaded}</Txt>
+                <Txt color="textSoft">{t.fontsCount(i18n.n(usage.pages), mb(usage.bytes))}</Txt>
+              </View>
+              {usage.pages === PAGE_COUNT ? (
+                <View style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
+                  <Txt color="textSoft">{t.fontsAllDone}</Txt>
+                </View>
+              ) : pageFonts === 'all' ? (
+                <View style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
+                  <Txt color="textSoft">{t.fontsAllBusy}</Txt>
+                </View>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => set({ pageFonts: 'all' })}
+                  style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
+                  <Txt color="accent" style={{ flex: 1 }}>
+                    {t.fontsAll}
+                  </Txt>
+                  <Txt color="textSoft">{t.fontsSize(mb(wholeMushafBytes()))}</Txt>
+                </Pressable>
+              )}
+              {usage.pages > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setFreeing(true)}
+                  style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
+                  <Txt color="accent">{t.fontsFree}</Txt>
+                </Pressable>
+              )}
+            </Card>
+            <Txt variant="small" color="textSoft">
+              {t.fontsHint}
+            </Txt>
+          </Group>
+        )}
+
         <Card style={styles.rowCard}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/about')} style={styles.row}>
             <Txt style={{ flex: 1 }}>{t.about}</Txt>
@@ -232,6 +279,17 @@ export default function Settings() {
         onConfirm={reset}
         onClose={() => setErasing(false)}
       />
+      <ConfirmDialog
+        visible={freeing}
+        title={t.fontsFreeTitle}
+        body={t.fontsFreeBody}
+        confirm={t.fontsFreeConfirm}
+        onConfirm={() => {
+          set({ pageFonts: 'onOpen' });
+          freePageFontSpace();
+        }}
+        onClose={() => setFreeing(false)}
+      />
     </Screen>
   );
 }
@@ -239,5 +297,6 @@ export default function Settings() {
 const styles = StyleSheet.create({
   rowCard: { paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: space.m },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth },
   switch: { alignSelf: 'center', justifyContent: 'center' },
 });

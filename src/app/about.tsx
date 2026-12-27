@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, Chevron, Txt } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { PAGE_FONTS_ON } from '@/lib/pageFonts';
 import { space, useTheme } from '@/lib/theme';
 
 /** What the app is, and where the Quran text, typeface and page data come from. */
@@ -16,6 +17,7 @@ export default function About() {
   const sources = [
     { title: t.sourceText, body: t.sourceTextBody, links: ['https://tanzil.net'] },
     { title: t.sourceFont, body: t.sourceFontBody, links: ['https://fonts.qurancomplex.gov.sa', 'https://github.com/aliftype/amiri'] },
+    ...(PAGE_FONTS_ON ? [{ title: t.sourcePageFonts, body: t.sourcePageFontsBody, links: ['https://qurancomplex.gov.sa'] }] : []),
     { title: t.sourcePages, body: t.sourcePagesBody, links: ['https://quran.com', 'https://github.com/quran-center/quran-meta'] },
   ];
   return (

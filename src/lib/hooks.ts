@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { buildPortions, dayString, planToday, totalPages } from './engine';
+import { PAGE_COUNT, PAGE_FONTS_ON, scanPageFonts, setWantedPages } from './pageFonts';
 import { meta } from './quran';
 import { useStore } from './store';
 
@@ -50,4 +51,25 @@ export function useToggleReviewed() {
         .catch(() => {});
     }
   };
+}
+
+/** Keeps the page font downloads pointed at today's pages first, then everything memorized. */
+export function usePageFontQueue(ready: boolean) {
+  const { plan, portions } = useReview();
+  const policy = useStore((s) => s.pageFonts);
+  useEffect(() => {
+    if (ready) scanPageFonts();
+  }, [ready]);
+  useEffect(() => {
+    if (!ready || !PAGE_FONTS_ON) return;
+    const pages = new Set<number>();
+    if (policy !== 'onOpen') {
+      const add = (segs: number[]) => segs.forEach((i) => pages.add(meta.segments[i].p));
+      plan.items.forEach((item) => add(item.portion.segs));
+      portions.forEach((portion) => add(portion.segs));
+      if (policy === 'all') for (let p = 1; p <= PAGE_COUNT; p++) pages.add(p);
+    }
+    // Page 1's font also draws the basmala on every other page.
+    setWantedPages(pages.size ? [1, ...pages] : []);
+  }, [ready, plan, portions, policy]);
 }
