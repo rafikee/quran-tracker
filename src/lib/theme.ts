@@ -16,6 +16,9 @@ const light = {
   line: '#E4DFD2',
   accent: '#1F6B52',
   accentSoft: '#DCEBE3',
+  // The tick on a row before it is ticked.
+  tickFill: '#EAF2EC',
+  tickLine: '#B9D3C6',
   onAccent: '#FFFFFF',
   fresh: '#2F8F68',
   due: '#C98A1B',
@@ -40,6 +43,8 @@ const dark: typeof light = {
   line: '#2A2F2B',
   accent: '#5FBF9A',
   accentSoft: '#1D3A30',
+  tickFill: '#17251F',
+  tickLine: '#345C4C',
   onAccent: '#0C1410',
   fresh: '#5FBF9A',
   due: '#E0AC4A',
