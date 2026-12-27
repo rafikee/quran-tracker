@@ -37,8 +37,8 @@ const en = {
   reviewedOn: 'Last reviewed',
   setToday: 'Reviewed today',
   setYesterday: 'Reviewed yesterday',
-  setClear: 'Mark as not reviewed',
-  open: 'Open to read',
+  setClear: 'Not reviewed',
+  open: 'Open the mushaf',
   cancel: 'Cancel',
   everyDays: (d: string) => `A full round every ${d}`,
   perDay: (n: string) => `${n} a day`,
@@ -263,6 +263,8 @@ export type I18n = {
   gregorian: (date: Date) => string;
   surahName: (surah: number) => string;
   portionTitle: (p: Portion) => string;
+  /** "Al-Baqarah, pages 2 to 4": part of a surah, by its pages. */
+  pagesTitle: (surah: number, first: number, last: number) => string;
   ago: (last: string | null, today: string) => string;
   modeName: (m: Mode) => string;
   /** "7 days", with Arabic plural forms. */
@@ -315,6 +317,12 @@ export function makeI18n(lang: Lang): I18n {
           : p.kind === 'page'
           ? `${surahName(p.surah)}${lang === 'ar' ? '،' : ','} ${t.page(n(p.firstPage)).toLowerCase()}`
           : surahName(p.surah),
+    pagesTitle: (surah, first, last) => {
+      const name = surahName(surah);
+      if (first === last) return `${name}${lang === 'ar' ? '،' : ','} ${t.page(n(first)).toLowerCase()}`;
+      if (lang !== 'ar') return `${name}, pages ${n(first)}–${n(last)}`;
+      return last === first + 1 ? `${name}، الصفحتان ${n(first)} و${n(last)}` : `${name}، الصفحات ${n(first)} إلى ${n(last)}`;
+    },
     ago: (last, today) => {
       if (!last) return t.never;
       const d = daysBetween(last, today);

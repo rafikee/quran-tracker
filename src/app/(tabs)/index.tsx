@@ -5,7 +5,7 @@ import { UndoToast } from '@/components/Overlays';
 import { Screen, TAB_BAR_SPACE, screenStyles } from '@/components/Screen';
 import { DoneRow, ReviewRow } from '@/components/ReviewRow';
 import { Button, Card, Ring, Tick, Txt } from '@/components/ui';
-import { toBlocks, type Row } from '@/lib/blocks';
+import { toBlocks, type Block, type Row } from '@/lib/blocks';
 import { dayCounts } from '@/lib/engine';
 import { useReview } from '@/lib/hooks';
 import { hijriLabel } from '@/lib/hijri';
@@ -42,6 +42,11 @@ export default function Today() {
   const waiting = plan.items.filter((x) => !x.done);
   const finished = plan.items.filter((x) => x.done);
 
+  // A run of pages under Done that is not all of the surah's pages the person holds.
+  const isPartial = (block: Block) =>
+    !!block.run &&
+    block.run.length < portions.filter((p) => p.kind === 'page' && p.surah === block.run![0].portion.surah).length;
+
   const section = (title: string, rows: Row[], done: boolean) => (
     <View>
       <Txt variant="label" color="textSoft" style={styles.section}>
@@ -50,7 +55,7 @@ export default function Today() {
       <Card style={styles.list}>
         {toBlocks(rows).map((block, i) => (
           <View key={block.key} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line }}>
-            {done ? <DoneRow block={block} /> : <ReviewRow block={block} today={today} />}
+            {done ? <DoneRow block={block} partial={isPartial(block)} /> : <ReviewRow block={block} today={today} />}
           </View>
         ))}
       </Card>

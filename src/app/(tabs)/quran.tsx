@@ -144,7 +144,6 @@ export default function MyQuran() {
                 { label: t.setYesterday, checked: allOn(yesterday()), onPress: () => markReviewed(pickedSegs, yesterday()) },
                 {
                   label: t.setClear,
-                  destructive: true,
                   checked: pickedRows.every((r) => r.last === null),
                   onPress: () => markReviewed(pickedSegs, null),
                 },

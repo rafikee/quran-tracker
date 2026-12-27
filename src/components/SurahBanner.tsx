@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
-import type { Theme } from '@/lib/theme';
+import { QURAN_FONT, type Theme } from '@/lib/theme';
 
 type Props = { name: string; width: number; height: number; fontSize: number; theme: Theme };
 
@@ -30,7 +30,8 @@ export function SurahBanner({ name, width, height, fontSize, theme }: Props) {
         <Polygon points={frame(0.75)} fill={theme.banner} stroke={theme.bannerLine} strokeWidth={1.3} />
         <Polygon points={frame(4)} fill="none" stroke={theme.bannerLine} strokeWidth={0.6} />
       </Svg>
-      <Text style={{ color: theme.bannerText, fontSize, fontWeight: '700', writingDirection: 'rtl' }}>سورة {name}</Text>
+      {/* A Quran typeface, so the title reads as part of the page and not as a button. */}
+      <Text style={{ color: theme.bannerText, fontFamily: QURAN_FONT, fontSize: fontSize * 1.12, lineHeight: height, writingDirection: 'rtl' }}>سورة {name}</Text>
     </View>
   );
 }

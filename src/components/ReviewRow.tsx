@@ -143,11 +143,17 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
 }
 
 /** Something finished today: its name and a filled tick, which takes it back. */
-export function DoneRow({ block }: { block: Block }) {
-  const { t } = useI18n();
+/** `partial`: the pages done are only some of the surah's, so the row says which. */
+export function DoneRow({ block, partial = false }: { block: Block; partial?: boolean }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const toggle = useToggleReviewed();
   const portions = rowsOf(block).map((r) => r.portion);
-  const name = useBlockName()(block);
+  const whole = useBlockName()(block);
+  const name =
+    partial && block.run
+      ? i18n.pagesTitle(portions[0].surah, portions[0].firstPage, portions[portions.length - 1].lastPage)
+      : whole;
   return (
     <View style={styles.head}>
       <Pressable
