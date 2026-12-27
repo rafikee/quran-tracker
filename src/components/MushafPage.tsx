@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { basmalaGlyphs, glyphTable, usePageFont, type GlyphLine } from '@/lib/pageFonts';
+import { basmalaGlyphs, glyphTable, typicalLineEms, usePageFont, type GlyphLine } from '@/lib/pageFonts';
 import { getMushaf, meta, segmentsByPage, type MushafLine } from '@/lib/quran';
 import { MUSHAF_FONT, type Theme } from '@/lib/theme';
 
@@ -66,6 +66,10 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
   const glyphs = families ? glyphTable().pages[page] : null;
   const surahInReview = (surah: number) => !active || mine.some((g) => g.s === surah);
   let headingSurah = 0;
+  // A surah's heading can sit at the foot of the page before, with its basmala at the top of this one.
+  // Then the basmala belongs to the surah of the verse that follows it.
+  const basmalaSurah = (firstAyahAfter: number | undefined) =>
+    headingSurah || (firstAyahAfter === undefined ? 0 : meta.surahs.findLastIndex((x) => x.start <= firstAyahAfter) + 1);
 
   const row = (line: MushafLine, key: number) => {
     if (line[0] === 's') {
@@ -77,8 +81,10 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
       );
     }
     if (line[0] === 'b') {
+      const next = lines[key + 1];
+      const surah = basmalaSurah(next?.[0] === 't' ? (next[3] as [number, string])[0] : undefined);
       return (
-        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(headingSurah) && { opacity: FAINT }]}>
+        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(surah) && { opacity: FAINT }]}>
           <Text style={{ fontFamily: MUSHAF_FONT, fontSize: size, lineHeight, color: theme.text, writingDirection: 'rtl' }}>
             {mushaf.basmala}
           </Text>
@@ -150,11 +156,19 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
     const natural = Math.min(inner / glyphs.em, lineHeight / GLYPH_LINE);
     if (line[0] === 's') return row(line, key);
     if (line[0] === 'b') {
+      const next = glyphs.lines[key + 1];
+      const surah = basmalaSurah(next?.[0] === 't' ? next[2][0] : undefined);
       return (
-        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(headingSurah) && { opacity: FAINT }]}>
+        <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(surah) && { opacity: FAINT }]}>
           <Text
             accessibilityLabel={mushaf.basmala}
-            style={{ fontFamily: families.basmala, fontSize: natural * 1.2, lineHeight, color: theme.text }}>
+            style={{
+              fontFamily: families.basmala,
+              // One size on every page, whatever the page's own line width.
+              fontSize: Math.min(inner / typicalLineEms(), lineHeight / GLYPH_LINE) * 1.2,
+              lineHeight,
+              color: theme.text,
+            }}>
             {basmalaGlyphs()}
           </Text>
         </View>

@@ -243,6 +243,19 @@ function wantNow(page: number) {
 /** True when the page has a basmala line, which is drawn with page 1's font. */
 const usesBasmala = (page: number) => glyphTable().pages[page]?.lines.some((l) => l[0] === 'b') ?? false;
 
+let typical = 0;
+/** The width of a full line on an ordinary page, in ems. Sizes the basmala the same on every page. */
+export function typicalLineEms(): number {
+  if (!typical) {
+    const all = glyphTable()
+      .pages.slice(3)
+      .map((p) => p!.em)
+      .sort((a, b) => a - b);
+    typical = all[all.length >> 1];
+  }
+  return typical;
+}
+
 /** The basmala as glyph codes of page 1's font. */
 export function basmalaGlyphs(): string {
   const first = glyphTable().pages[1]!.lines.find((l) => l[0] === 't') as ['t', number, ...GlyphGroup[]];

@@ -102,6 +102,7 @@ export function ConfirmDialog({
   title,
   body,
   confirm,
+  destructive = true,
   onConfirm,
   onClose,
 }: {
@@ -109,6 +110,8 @@ export function ConfirmDialog({
   title: string;
   body: string;
   confirm: string;
+  /** Red for what cannot be undone. Off for something that only costs a download. */
+  destructive?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -138,8 +141,12 @@ export function ConfirmDialog({
                 onClose();
                 onConfirm();
               }}
-              style={({ pressed }) => [styles.dialogButton, { backgroundColor: theme.late }, pressed && { opacity: 0.6 }]}>
-              <Txt variant="bodyBold" center style={{ color: '#FFFFFF' }}>
+              style={({ pressed }) => [
+                styles.dialogButton,
+                { backgroundColor: destructive ? theme.late : theme.accent },
+                pressed && { opacity: 0.6 },
+              ]}>
+              <Txt variant="bodyBold" center style={{ color: destructive ? '#FFFFFF' : theme.onAccent }}>
                 {confirm}
               </Txt>
             </Pressable>

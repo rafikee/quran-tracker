@@ -284,6 +284,7 @@ export default function Settings() {
         title={t.fontsFreeTitle}
         body={t.fontsFreeBody}
         confirm={t.fontsFreeConfirm}
+        destructive={false}
         onConfirm={() => {
           set({ pageFonts: 'onOpen' });
           freePageFontSpace();
