@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import ink from '@/data/page-ink.json';
+import { PAGE_FONT_OVERRIDE, PAGE_FONT_VERSION } from '@/lib/pageFontVersion';
 import { basmalaGlyphs, glyphTable, typicalLineEms, usePageFont, type GlyphLine } from '@/lib/pageFonts';
 import { getMushaf, meta, segmentsByPage, type MushafLine } from '@/lib/quran';
 import { MUSHAF_FONT, type Theme } from '@/lib/theme';
@@ -35,6 +37,43 @@ type Props = {
 };
 
 const FAINT = 0.28;
+
+// iOS cuts a piece of text off at the edge of its box, and in a mushaf typeface a
+// word's ink often reaches past its box: an alif tucked over the end of the word
+// before it, a tail under the next line. So every word is drawn in a box with room
+// around it, and the box is pulled back in by the same amount so nothing moves.
+// The room each word needs is measured (scripts/build-page-ink.py).
+type Ink = { below: number; above: number; words: Record<string, Record<string, number[]>> };
+const INK = ink as unknown as { pad: number; v1: Ink; v2: Ink; plain: Ink };
+
+/**
+ * A word's glyph codes as they are handed to the text engine. The older print's codes
+ * sit in an Arabic block of Unicode, so iOS treats them as right-to-left text, and in
+ * right-to-left text it swaps any glyph the font marks as a bracket for its partner.
+ * Eight of the page fonts carry such marks, left over from the font they were built
+ * from, and there the swap put one word's shape in another word's place (69 words).
+ * Behind a left-to-right override nothing is swapped, so the codes are given in reverse
+ * and come out in the same places. scripts/build-page-ink.py checks every word this way.
+ */
+const drawn = (codes: string) => (PAGE_FONT_OVERRIDE ? '\u202D' + [...codes].reverse().join('') : codes);
+
+const PAGE_INK = (PAGE_FONT_VERSION as string) === 'v2' ? INK.v2 : INK.v1;
+
+/** The style that gives a word its room: `left` and `right` are in ems of `font`. */
+function room(table: Ink, page: number, line: number, word: number, font: number) {
+  const more = table.words[page]?.[`${line}.${word}`];
+  const left = (more ? Math.max(INK.pad, more[0]) : INK.pad) * font;
+  const right = (more ? Math.max(INK.pad, more[1]) : INK.pad) * font;
+  const upright = table.below * font;
+  return {
+    paddingLeft: left,
+    marginLeft: -left,
+    paddingRight: right,
+    marginRight: -right,
+    paddingVertical: upright,
+    marginVertical: -upright,
+  };
+}
 
 /**
  * One page of the Madinah mushaf, line for line: the same words on the same
@@ -104,13 +143,14 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
     if (!centred) gap = Math.max(0, (inner - ems * font) / (count - 1));
     // Runs of words that are shown, and runs that are covered. A covered run is
     // one bar, so a hidden verse does not give away its word lengths.
-    const runs: { covered: boolean; ayah: number; words: { text: string; end: boolean; key: string }[] }[] = [];
+    const runs: { covered: boolean; ayah: number; words: { text: string; end: boolean; key: string; n: number }[] }[] = [];
+    let n = 0;
     for (const [ayah, text] of groups) {
       text.split('\t').forEach((word, i) => {
         const end = AYAH_END.test(word);
         const covered = hidden && !revealed[ayah] && !end;
         const last = runs[runs.length - 1];
-        const item = { text: word, end, key: `${ayah}.${i}` };
+        const item = { text: word, end, key: `${ayah}.${i}`, n: n++ };
         if (last && last.covered === covered && (!covered || last.ayah === ayah)) last.words.push(item);
         else runs.push({ covered, ayah, words: [item] });
       });
@@ -118,8 +158,11 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
     return (
       <View key={key} style={[styles.line, styles.words, { height: lineHeight, gap }]}>
         {runs.map((run) => (
-          <View
+          <Pressable
             key={run.words[0].key}
+            // The press belongs to the run, whose box is the words' own width. The words' boxes overlap.
+            onPress={hidden ? () => onPeek(run.ayah) : onTap}
+            accessible={hidden}
             style={[
               styles.words,
               { gap, height: lineHeight - 8, alignItems: 'center' },
@@ -129,22 +172,24 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
             {run.words.map((w) => (
               <Text
                 key={w.key}
-                onPress={hidden ? () => onPeek(run.ayah) : undefined}
-                suppressHighlighting
+                pointerEvents="none"
                 accessibilityElementsHidden={run.covered}
-                style={{
-                  fontFamily: MUSHAF_FONT,
-                  fontSize: font,
-                  lineHeight,
-                  color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
-                  // The verse marker is drawn a little larger without moving the words beside it.
-                  transform: w.end ? [{ scale: 1.22 }] : undefined,
-                  opacity: inReview(run.ayah) ? 1 : FAINT,
-                }}>
+                style={[
+                  {
+                    fontFamily: MUSHAF_FONT,
+                    fontSize: font,
+                    lineHeight,
+                    color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
+                    // The verse marker is drawn a little larger without moving the words beside it.
+                    transform: w.end ? [{ scale: 1.22 }] : undefined,
+                    opacity: inReview(run.ayah) ? 1 : FAINT,
+                  },
+                  room(INK.plain, page, key, w.n, font),
+                ]}>
                 {w.text}
               </Text>
             ))}
-          </View>
+          </Pressable>
         ))}
       </View>
     );
@@ -177,14 +222,15 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
     const [, ems, ...groups] = line;
     const fits = natural * glyphs.em >= inner * 0.999;
     const font = fits && ems >= glyphs.em * GLYPH_FULL ? inner / ems : Math.min(natural, inner / ems);
-    const runs: { covered: boolean; ayah: number; words: { text: string; end: boolean; key: string }[] }[] = [];
+    const runs: { covered: boolean; ayah: number; words: { text: string; end: boolean; key: string; n: number }[] }[] = [];
+    let n = 0;
     for (const [ayah, text, marked] of groups) {
       const words = text.split('\t');
       words.forEach((word, i) => {
         const end = marked === 1 && i === words.length - 1;
         const covered = hidden && !revealed[ayah] && !end;
         const last = runs[runs.length - 1];
-        const item = { text: word, end, key: `${ayah}.${i}` };
+        const item = { text: word, end, key: `${ayah}.${i}`, n: n++ };
         if (last && last.covered === covered && (!covered || last.ayah === ayah)) last.words.push(item);
         else runs.push({ covered, ayah, words: [item] });
       });
@@ -199,8 +245,10 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
         accessibilityLabel={hidden ? undefined : spoken}
         style={[styles.line, styles.words, { height: lineHeight }]}>
         {runs.map((run) => (
-          <View
+          <Pressable
             key={run.words[0].key}
+            onPress={hidden ? () => onPeek(run.ayah) : onTap}
+            accessible={false}
             style={[
               styles.words,
               { height: lineHeight - 8, alignItems: 'center' },
@@ -209,21 +257,23 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
             {run.words.map((w) => (
               <Text
                 key={w.key}
-                onPress={hidden ? () => onPeek(run.ayah) : undefined}
-                suppressHighlighting
+                pointerEvents="none"
                 accessibilityElementsHidden
                 importantForAccessibility="no"
-                style={{
-                  fontFamily: families.page,
-                  fontSize: font,
-                  lineHeight,
-                  color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
-                  opacity: glyphInReview(run.ayah) ? 1 : FAINT,
-                }}>
-                {w.text}
+                style={[
+                  {
+                    fontFamily: families.page,
+                    fontSize: font,
+                    lineHeight,
+                    color: run.covered ? 'transparent' : w.end ? theme.accent : theme.text,
+                    opacity: glyphInReview(run.ayah) ? 1 : FAINT,
+                  },
+                  room(PAGE_INK, page, key, w.n, font),
+                ]}>
+                {drawn(w.text)}
               </Text>
             ))}
-          </View>
+          </Pressable>
         ))}
       </View>
     );

@@ -86,3 +86,31 @@ test('v2: the 56 verses the newer print moves to a neighbouring page are the rec
   const table = read('page-glyphs-v2.json');
   assert.equal(table.moved.length, 56);
 });
+
+// Every word is drawn with room around it, so iOS does not cut off ink that reaches past its box.
+test('page-ink: the room listed for a word points at a real word and is never less than the default', () => {
+  const ink = read('page-ink.json');
+  assert.ok(ink.pad >= 0.3);
+  const tables: Record<string, (p: number) => number[]> = {
+    v1: (p) => wordCounts(read('page-glyphs-v1.json').pages[p].lines, 2),
+    v2: (p) => wordCounts(read('page-glyphs-v2.json').pages[p].lines, 2),
+    plain: (p) => wordCounts(mushaf.pages[p], 3),
+  };
+  for (const [style, counts] of Object.entries(tables)) {
+    const t = ink[style];
+    assert.ok(t.below >= 0.6 && t.above >= 1.2, `${style}: room above and below the line`);
+    for (const [page, words] of Object.entries(t.words as Record<string, Record<string, number[]>>)) {
+      const n = counts(Number(page));
+      for (const [key, [left, right]] of Object.entries(words)) {
+        const [line, word] = key.split('.').map(Number);
+        assert.ok(word < n[line], `${style} page ${page}: ${key} is not a word`);
+        assert.ok(Math.max(left, right) > ink.pad && left >= 0 && right >= 0, `${style} page ${page} ${key}`);
+      }
+    }
+  }
+});
+
+/** How many words each line of a page holds. Groups start at `from`. */
+function wordCounts(lines: unknown[][], from: number): number[] {
+  return lines.map((l) => (l[0] === 't' ? (l.slice(from) as [number, string][]).reduce((n, g) => n + g[1].split('\t').length, 0) : 0));
+}
