@@ -19,6 +19,8 @@ const light = {
   // The tick on a row before it is ticked.
   tickFill: '#EAF2EC',
   tickLine: '#B9D3C6',
+  // Page squares and the empty part of a ring, which sit on a card.
+  chip: '#EFEBE0',
   onAccent: '#FFFFFF',
   fresh: '#2F8F68',
   due: '#C98A1B',
@@ -45,6 +47,7 @@ const dark: typeof light = {
   accentSoft: '#1D3A30',
   tickFill: '#17251F',
   tickLine: '#345C4C',
+  chip: '#2D3430',
   onAccent: '#0C1410',
   fresh: '#5FBF9A',
   due: '#E0AC4A',

@@ -73,8 +73,56 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
 
   const open = () => openPortions(portions, (waiting[0] ?? rows[0]).portion.firstPage);
 
+  // A surah with one page to show keeps it on the name's line: no second line for one number.
+  const inline = !!block.run && chips.length === 1;
+  const squares = chips.map((r) => {
+    const done = isDone(r);
+    const bySurah = !block.run;
+    const label = bySurah ? i18n.surahName(r.portion.surah) : i18n.n(r.portion.firstPage);
+    return (
+      <Pressable
+        key={r.portion.id}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={`${bySurah ? label : t.page(label)}, ${i18n.ago(r.last, today)}`}
+        onPress={() => toggle(r.portion.segs, done)}
+        onLongPress={() => openPortions(portions, r.portion.firstPage)}
+        style={({ pressed }) => [
+          styles.chip,
+          bySurah && styles.wide,
+          {
+            backgroundColor: done ? theme.accent : theme.chip,
+            opacity: pressed ? 0.6 : 1,
+          },
+        ]}>
+        <Txt
+          variant="small"
+          center
+          style={[
+            {
+              fontWeight: '600',
+              color: done ? theme.onAccent : theme.text,
+            },
+            bySurah &&
+              i18n.rtl && {
+                fontFamily: MUSHAF_FONT,
+                fontSize: 20,
+                fontWeight: '400',
+                lineHeight: 30,
+              },
+          ]}>
+          {bySurah && i18n.rtl ? naskh(label, 20) : label}
+        </Txt>
+        {/* Kept when ticked, without colour, so the number does not move. */}
+        <View
+          style={[styles.wait, !done && { backgroundColor: statusColor(theme, statusOf(r.last, today, cycleDays)) }]}
+        />
+      </Pressable>
+    );
+  });
+
   return (
-    <View style={chips.length > 0 && styles.block}>
+    <View style={chips.length > 0 && !inline && styles.block}>
       <View style={styles.head}>
         <Pressable
           accessibilityRole="checkbox"
@@ -99,6 +147,7 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           style={({ pressed }) => [styles.name, i18n.rtl && styles.nameAr, pressed && { opacity: 0.6 }]}>
           <SurahName name={name} surah={surahOf(block)} />
         </Pressable>
+        {inline && squares}
         {parts.length > 0 && (
           <Pressable
             accessibilityRole="button"
@@ -128,59 +177,10 @@ export function ReviewRow({ block, today, onLongPress }: Props) {
           <ReadIcon />
         </Pressable>
       </View>
-      {chips.length > 0 && (
+      {chips.length > 0 && !inline && (
         <View style={styles.under}>
           <View style={styles.indent} />
-          <View style={styles.pages}>
-            {chips.map((r) => {
-              const done = isDone(r);
-              const bySurah = !block.run;
-              const label = bySurah ? i18n.surahName(r.portion.surah) : i18n.n(r.portion.firstPage);
-              return (
-                <Pressable
-                  key={r.portion.id}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: done }}
-                  accessibilityLabel={`${bySurah ? label : t.page(label)}, ${i18n.ago(r.last, today)}`}
-                  onPress={() => toggle(r.portion.segs, done)}
-                  onLongPress={() => openPortions(portions, r.portion.firstPage)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    bySurah && styles.wide,
-                    {
-                      backgroundColor: done ? theme.accent : theme.cardAlt,
-                      opacity: pressed ? 0.6 : 1,
-                    },
-                  ]}>
-                  <Txt
-                    variant="small"
-                    center
-                    style={[
-                      {
-                        fontWeight: '600',
-                        color: done ? theme.onAccent : theme.text,
-                      },
-                      bySurah &&
-                        i18n.rtl && {
-                          fontFamily: MUSHAF_FONT,
-                          fontSize: 20,
-                          fontWeight: '400',
-                          lineHeight: 30,
-                        },
-                    ]}>
-                    {bySurah && i18n.rtl ? naskh(label, 20) : label}
-                  </Txt>
-                  {/* Kept when ticked, without colour, so the number does not move. */}
-                  <View
-                    style={[
-                      styles.wait,
-                      !done && { backgroundColor: statusColor(theme, statusOf(r.last, today, cycleDays)) },
-                    ]}
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
+          <View style={styles.pages}>{squares}</View>
         </View>
       )}
     </View>
