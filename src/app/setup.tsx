@@ -42,6 +42,7 @@ export default function Setup() {
   const memorized = useStore((s) => s.memorized);
   const setMemorized = useStore((s) => s.setMemorized);
   const cycleDays = useStore((s) => s.cycleDays);
+  const mode = useStore((s) => s.mode);
   const onboarded = useStore((s) => s.onboarded);
   const set = useStore((s) => s.set);
   const [view, setView] = useState<'juz' | 'surah' | 'page'>('juz');
@@ -210,7 +211,8 @@ export default function Setup() {
         ]}>
         <Txt variant="small" color="textSoft" center>
           {t.selected(i18n.amount(pages))}
-          {pages > 0 ? `${i18n.sep}${t.perDay(i18n.amount(pages / cycleDays))}` : ''}
+          {/* An average of pages only means something when reviewing by page, as in Settings. */}
+          {pages > 0 && mode === 'page' ? `${i18n.sep}${t.perDay(i18n.amount(pages / cycleDays))}` : ''}
         </Txt>
         <Button
           label={onboarded ? t.done : t.start}
