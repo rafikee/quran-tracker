@@ -54,7 +54,8 @@ const en = {
   choose: 'Choose what I memorized',
   // Setup
   setupTitle: 'What have you memorized?',
-  setupSub: 'Pick whole juz, or switch to surahs or pages to be more exact.',
+  // The line under the picker's title. Arabic names what the open tab selects.
+  setupSub: (_view: 'juz' | 'surah' | 'page') => 'Pick whole juz, or switch to surahs or pages to be more exact.',
   byJuz: 'Juz',
   bySurah: 'Surahs',
   byPage: 'Pages',
@@ -182,7 +183,7 @@ const ar: typeof en = {
   emptyBody: 'اختر ما تحفظ لبدء وِردك اليومي.',
   choose: 'تحديد المحفوظ',
   setupTitle: 'ماذا تحفظ؟',
-  setupSub: 'حدّد الأجزاء',
+  setupSub: (view) => (view === 'surah' ? 'حدّد السور' : view === 'page' ? 'حدّد الصفحات' : 'حدّد الأجزاء'),
   byJuz: 'أجزاء',
   bySurah: 'سور',
   byPage: 'صفحات',

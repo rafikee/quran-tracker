@@ -65,7 +65,7 @@ export default function Setup() {
           <Txt variant="title" accessibilityRole="header">
             {t.setupTitle}
           </Txt>
-          <Txt color="textSoft">{t.setupSub}</Txt>
+          <Txt color="textSoft">{t.setupSub(view)}</Txt>
         </View>
 
         <Segmented
