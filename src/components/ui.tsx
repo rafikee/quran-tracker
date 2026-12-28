@@ -104,7 +104,7 @@ export function Segmented<T extends string | number>({ options, value, onChange 
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, on && { backgroundColor: theme.card }, on && styles.segmentOn]}>
+            style={[styles.segment, on && { backgroundColor: theme.chosen }, on && styles.segmentOn]}>
             <Text
               numberOfLines={1}
               style={{ color: on ? theme.text : theme.textSoft, fontWeight: on ? '600' : '500', fontSize: 15 }}>
@@ -136,7 +136,7 @@ export function Ring({
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.chip} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.track} strokeWidth={stroke} fill="none" />
         {p > 0 && (
           <Circle
             cx={size / 2}

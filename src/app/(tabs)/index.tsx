@@ -47,7 +47,7 @@ export default function Today() {
     !!block.run &&
     block.run.length < portions.filter((p) => p.kind === 'page' && p.surah === block.run![0].portion.surah).length;
 
-  // What is left needs no heading: the card above it already says so.
+  // A list needs no heading when the card above it already says the same: what is left, or a finished day.
   const section = (title: string | null, rows: Row[], done: boolean) => (
     <View>
       {title && (
@@ -90,23 +90,40 @@ export default function Today() {
           </View>
         </View>
 
-        <Card style={styles.hero}>
-          {/* A label and a count, not a sentence. The ring says how far along the day is. */}
-          <View style={styles.heroText}>
-            {!complete && (
-              <Txt variant="label" color="textSoft">
-                {t.upNext}
+        {complete ? (
+          <Card style={styles.hero}>
+            <View style={styles.heroText}>
+              <Txt variant="heading">{t.complete}</Txt>
+            </View>
+            <Ring progress={1} size={52} stroke={7}>
+              <Tick color={theme.accent} />
+            </Ring>
+          </Card>
+        ) : (
+          // A label and a count, not a sentence. The bar and the bare numbers say how far along the day is.
+          <Card style={styles.progress}>
+            <View style={styles.counts}>
+              <View style={styles.heroText}>
+                <Txt variant="label" color="textSoft">
+                  {t.upNext}
+                </Txt>
+                <Txt variant="heading">{i18n.amount(left)}</Txt>
+              </View>
+              <Txt
+                color="textSoft"
+                accessibilityLabel={i18n.reviewedOf(donePages, planned)}
+                style={styles.fraction}>
+                {`${i18n.n(Math.round(donePages))} / ${i18n.n(Math.round(planned))}`}
               </Txt>
-            )}
-            <Txt variant="heading">{complete ? t.complete : i18n.amount(left)}</Txt>
-          </View>
-          <Ring progress={donePages / planned} size={52} stroke={7}>
-            {complete && <Tick color={theme.accent} />}
-          </Ring>
-        </Card>
+            </View>
+            <View style={[styles.bar, { backgroundColor: theme.track }]}>
+              <View style={[styles.barFill, { backgroundColor: theme.accent, width: `${(donePages / planned) * 100}%` }]} />
+            </View>
+          </Card>
+        )}
 
         {waiting.length > 0 && section(null, waiting, false)}
-        {finished.length > 0 && section(t.reviewedToday, finished, true)}
+        {finished.length > 0 && section(complete ? null : t.reviewedToday, finished, true)}
 
         {complete && <Button kind="soft" label={t.reviewMore} onPress={() => router.push('/quran')} />}
       </ScrollView>
@@ -121,6 +138,12 @@ const styles = StyleSheet.create({
   dates: { alignItems: 'flex-end', paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingVertical: space.l, paddingHorizontal: space.xl },
   heroText: { flex: 1, gap: 2 },
+  progress: { gap: space.m, paddingVertical: space.l, paddingHorizontal: space.xl },
+  counts: { flexDirection: 'row', alignItems: 'flex-end', gap: space.l },
+  // Always "done / planned", left to right, in both languages.
+  fraction: { fontSize: 15, fontWeight: '600', writingDirection: 'ltr', paddingBottom: 2 },
+  bar: { height: 7, borderRadius: 4, overflow: 'hidden', flexDirection: 'row' },
+  barFill: { borderRadius: 4 },
   section: { marginBottom: space.s, marginStart: space.xs },
   list: { paddingVertical: space.xs },
 });
