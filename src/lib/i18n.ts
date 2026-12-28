@@ -223,7 +223,7 @@ const ar: typeof en = {
   reminder: 'التذكير اليومي',
   reminderOn: 'ذكّرني',
   shortSurahs: 'قصار السور',
-  groupShort: 'تجميع قصار السور',
+  groupShort: 'جمع قصار السور',
   groupShortHint: 'تُراجَع السور من الضحى إلى الناس معًا في صف واحد.',
   showSurahs: 'إظهار السور',
   hideSurahs: 'إخفاء السور',
