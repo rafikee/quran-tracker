@@ -91,7 +91,8 @@ function widgetProps(day: string, evening = false): WirdWidgetProps {
     ...counts,
     url,
     items,
-    inline: `${head.name}${next.run ? ` ${i18n.n(first.firstPage)}` : ''} · ${count}`,
+    // Arabic marks the number as a page (ص), so it is not read as a verse.
+    inline: `${head.name}${next.run ? ` ${i18n.rtl ? 'ص ' : ''}${i18n.n(first.firstPage)}` : ''} · ${count}`,
     rect: next.run ? `${head.name}${i18n.rtl ? '،' : ','} ${page.toLowerCase()}` : head.name,
   };
   if (evening && done === 0) {
