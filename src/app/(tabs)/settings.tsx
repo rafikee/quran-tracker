@@ -19,14 +19,24 @@ const CYCLES = [5, 7, 10, 15, 30];
 // The web has no time wheel, so it keeps a short list of hours.
 const HOURS = [5, 7, 13, 17, 20, 22];
 
+/** A heading and the controls under it. Each child sets its own distance from the one above. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space.s }}>
-      <Txt variant="label" color="textSoft" style={{ marginStart: space.xs }}>
+    <View>
+      <Txt variant="label" color="textSoft" style={styles.heading}>
         {title}
       </Txt>
       {children}
     </View>
+  );
+}
+
+/** The note under a control: close to it, and in line with the heading above. */
+function Hint({ children, color = 'textSoft' }: { children: ReactNode; color?: 'textSoft' | 'late' }) {
+  return (
+    <Txt color={color} style={styles.hint}>
+      {children}
+    </Txt>
   );
 }
 
@@ -48,7 +58,8 @@ export default function Settings() {
   const pageFonts = useStore((s) => s.pageFonts);
   const usage = usePageFontUsage();
   // Whole megabytes, with one decimal while the number is small enough for it to matter.
-  const mb = (bytes: number) => (bytes > 0 && bytes < 9.95e6 ? (bytes / 1e6).toFixed(1) : i18n.n(Math.round(bytes / 1e6)));
+  const mb = (bytes: number) =>
+    bytes > 0 && bytes < 9.95e6 ? (bytes / 1e6).toFixed(1) : i18n.n(Math.round(bytes / 1e6));
 
   const changeReminder = async (next: typeof reminder) => {
     set({ reminder: next });
@@ -72,7 +83,8 @@ export default function Settings() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={[screenStyles.content, { gap: space.xl, paddingBottom: TAB_BAR_SPACE + 24 }]}>
+      <ScrollView
+        contentContainerStyle={[screenStyles.content, { gap: space.xxl - 2, paddingBottom: TAB_BAR_SPACE + 24 }]}>
         <Txt variant="title" accessibilityRole="header">
           {t.tabSettings}
         </Txt>
@@ -87,28 +99,27 @@ export default function Settings() {
               { value: 'juz', label: t.modeJuz },
             ]}
           />
-          <Txt variant="small" color="textSoft">
-            {hint}
-          </Txt>
+          <Hint>{hint}</Hint>
           {mode !== 'juz' && (
-            <>
-              <Card style={styles.rowCard}>
-                <View style={styles.row}>
-                  <Txt style={{ flex: 1 }}>{t.groupShort}</Txt>
-                  <View style={[styles.switch, i18n.rtl !== I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}>
-                    <Switch
-                      value={groupShort}
-                      onValueChange={(on) => set({ groupShort: on })}
-                      trackColor={{ true: theme.accent }}
-                      accessibilityLabel={t.groupShort}
-                    />
-                  </View>
+            <Card style={[styles.rowCard, styles.next]}>
+              <View style={[styles.row, styles.tall]}>
+                {/* The note lives in the card, under the label it explains. */}
+                <View style={styles.labelled}>
+                  <Txt>{t.groupShort}</Txt>
+                  <Txt color="textSoft" style={styles.sub}>
+                    {t.groupShortHint}
+                  </Txt>
                 </View>
-              </Card>
-              <Txt variant="small" color="textSoft">
-                {t.groupShortHint}
-              </Txt>
-            </>
+                <View style={[styles.switch, i18n.rtl !== I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}>
+                  <Switch
+                    value={groupShort}
+                    onValueChange={(on) => set({ groupShort: on })}
+                    trackColor={{ true: theme.accent }}
+                    accessibilityLabel={t.groupShort}
+                  />
+                </View>
+              </View>
+            </Card>
           )}
         </Group>
 
@@ -118,11 +129,7 @@ export default function Settings() {
             onChange={(d) => set({ cycleDays: d })}
             options={CYCLES.map((d) => ({ value: d, label: i18n.n(d) }))}
           />
-          {pages > 0 && mode === 'page' && (
-            <Txt variant="small" color="textSoft">
-              {t.perDay(i18n.amount(pages / cycleDays))}
-            </Txt>
-          )}
+          {pages > 0 && mode === 'page' && <Hint>{t.perDay(i18n.amount(pages / cycleDays))}</Hint>}
         </Group>
 
         <Group title={t.reminder}>
@@ -173,17 +180,15 @@ export default function Settings() {
             )}
           </Card>
           {reminder.on && process.env.EXPO_OS === 'web' && (
-            <Segmented
-              value={reminder.hour}
-              onChange={(hour) => changeReminder({ ...reminder, hour, minute: 0 })}
-              options={HOURS.map((h) => ({ value: h, label: hourLabel(h) }))}
-            />
+            <View style={styles.next}>
+              <Segmented
+                value={reminder.hour}
+                onChange={(hour) => changeReminder({ ...reminder, hour, minute: 0 })}
+                options={HOURS.map((h) => ({ value: h, label: hourLabel(h) }))}
+              />
+            </View>
           )}
-          {denied && (
-            <Txt variant="small" color="late">
-              {t.reminderDenied}
-            </Txt>
-          )}
+          {denied && <Hint color="late">{t.reminderDenied}</Hint>}
         </Group>
 
         <Group title={t.language}>
@@ -245,9 +250,7 @@ export default function Settings() {
                 </Pressable>
               )}
             </Card>
-            <Txt variant="small" color="textSoft">
-              {t.fontsHint}
-            </Txt>
+            <Hint>{t.fontsHint}</Hint>
           </Group>
         )}
 
@@ -258,10 +261,7 @@ export default function Settings() {
           </Pressable>
         </Card>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setErasing(true)}
-          style={{ paddingVertical: space.m }}>
+        <Pressable accessibilityRole="button" onPress={() => setErasing(true)} style={{ paddingVertical: space.m }}>
           <Txt center color="late">
             {t.resetAll}
           </Txt>
@@ -296,7 +296,14 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  heading: { marginHorizontal: space.l, marginBottom: space.s },
+  hint: { fontSize: 13, lineHeight: 18, marginTop: 7, marginHorizontal: space.l },
+  // A second control in the same section, clear of the note above it.
+  next: { marginTop: 18 },
   rowCard: { paddingVertical: 0 },
+  tall: { paddingVertical: 13 },
+  labelled: { flex: 1, gap: 3 },
+  sub: { fontSize: 13, lineHeight: 18 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: space.m },
   divided: { borderTopWidth: StyleSheet.hairlineWidth },
   switch: { alignSelf: 'center', justifyContent: 'center' },
