@@ -218,15 +218,16 @@ export default function Settings() {
         {PAGE_FONTS_ON && (
           <Group title={t.fontsTitle}>
             <Card style={styles.rowCard}>
+              {/* With every page in, one line says so, and the size is all that is left to tell. */}
               <View style={styles.row}>
-                <Txt style={{ flex: 1 }}>{t.fontsDownloaded}</Txt>
-                <Txt color="textSoft">{t.fontsCount(i18n.n(usage.pages), mb(usage.bytes))}</Txt>
+                <Txt style={{ flex: 1 }}>{usage.pages === PAGE_COUNT ? t.fontsAllDone : t.fontsDownloaded}</Txt>
+                <Txt color="textSoft">
+                  {usage.pages === PAGE_COUNT
+                    ? t.fontsSize(mb(usage.bytes))
+                    : t.fontsCount(i18n.n(usage.pages), mb(usage.bytes))}
+                </Txt>
               </View>
-              {usage.pages === PAGE_COUNT ? (
-                <View style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
-                  <Txt color="textSoft">{t.fontsAllDone}</Txt>
-                </View>
-              ) : pageFonts === 'all' ? (
+              {usage.pages === PAGE_COUNT ? null : pageFonts === 'all' ? (
                 <View style={[styles.row, styles.divided, { borderTopColor: theme.line }]}>
                   <Txt color="textSoft">{t.fontsAllBusy}</Txt>
                 </View>
