@@ -148,7 +148,7 @@ const ar: typeof en = {
   widgetEmpty: 'حدّد ما تحفظ',
   ofPages: (a, b) => `${a} من ${b} صفحة`,
   pageOf: (a, b) => `${a} من ${b}`,
-  complete: 'أتممت مراجعة اليوم',
+  complete: 'تمّ وِرد اليوم',
   completeSub: 'أي مراجعة إضافية تُحسب لك.',
   upNext: 'المتبقي',
   reviewedToday: 'تمّت اليوم',
