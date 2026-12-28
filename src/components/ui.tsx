@@ -35,6 +35,18 @@ export function Txt({ variant = 'body', color = 'text', center, style, ...rest }
   const theme = useTheme();
   const { rtl } = useI18n();
   const base = variants[variant] as TextStyle;
+  // A mark under a letter that already hangs below the line, like the kasra of وِرد, falls outside
+  // the text's own box and is cut off. Text with such a mark gets room for it underneath, taken back as
+  // margin so that nothing moves.
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const size = typeof flat?.fontSize === 'number' ? flat.fontSize : (base.fontSize as number);
+  const marked = typeof rest.children === 'string' && /[\u064D\u0650]/.test(rest.children);
+  const room = rtl && marked ? Math.ceil(size * 0.3) : 0;
+  const number = (...values: unknown[]) => (values.find((v) => typeof v === 'number') as number | undefined) ?? 0;
+  const below = room > 0 && {
+    paddingBottom: number(flat?.paddingBottom, flat?.paddingVertical, flat?.padding) + room,
+    marginBottom: number(flat?.marginBottom, flat?.marginVertical, flat?.margin) - room,
+  };
   return (
     <Text
       {...rest}
@@ -50,6 +62,7 @@ export function Txt({ variant = 'body', color = 'text', center, style, ...rest }
           writingDirection: rtl ? 'rtl' : 'ltr',
         },
         style,
+        below,
       ]}
     />
   );
