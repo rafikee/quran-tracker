@@ -21,6 +21,9 @@ const light = {
   tickLine: '#B9D3C6',
   // Page squares and the empty part of a ring, which sit on a card.
   chip: '#EFEBE0',
+  // The empty part of a ring or a bar, and the chosen option in a row of options.
+  track: '#EFEBE0',
+  chosen: '#FFFFFF',
   onAccent: '#FFFFFF',
   fresh: '#2F8F68',
   due: '#C98A1B',
@@ -48,6 +51,8 @@ const dark: typeof light = {
   tickFill: '#17251F',
   tickLine: '#345C4C',
   chip: '#2D3430',
+  track: '#414A45',
+  chosen: '#4A544E',
   onAccent: '#0C1410',
   fresh: '#5FBF9A',
   due: '#E0AC4A',
