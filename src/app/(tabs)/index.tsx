@@ -47,11 +47,14 @@ export default function Today() {
     !!block.run &&
     block.run.length < portions.filter((p) => p.kind === 'page' && p.surah === block.run![0].portion.surah).length;
 
-  const section = (title: string, rows: Row[], done: boolean) => (
+  // What is left needs no heading: the card above it already says so.
+  const section = (title: string | null, rows: Row[], done: boolean) => (
     <View>
-      <Txt variant="label" color="textSoft" style={styles.section}>
-        {title}
-      </Txt>
+      {title && (
+        <Txt variant="label" color="textSoft" style={styles.section}>
+          {title}
+        </Txt>
+      )}
       <Card style={styles.list}>
         {toBlocks(rows).map((block, i) => (
           <View key={block.key} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line }}>
@@ -88,20 +91,21 @@ export default function Today() {
         </View>
 
         <Card style={styles.hero}>
+          {/* A label and a count, not a sentence. The ring says how far along the day is. */}
           <View style={styles.heroText}>
-            <Txt variant="heading">{complete ? t.complete : i18n.left(left)}</Txt>
-            {donePages > 0 && (
-              <Txt variant="small" color="textSoft">
-                {i18n.reviewedOf(donePages, planned)}
+            {!complete && (
+              <Txt variant="label" color="textSoft">
+                {t.upNext}
               </Txt>
             )}
+            <Txt variant="heading">{complete ? t.complete : i18n.amount(left)}</Txt>
           </View>
           <Ring progress={donePages / planned} size={52} stroke={7}>
             {complete && <Tick color={theme.accent} />}
           </Ring>
         </Card>
 
-        {waiting.length > 0 && section(t.upNext, waiting, false)}
+        {waiting.length > 0 && section(null, waiting, false)}
         {finished.length > 0 && section(t.reviewedToday, finished, true)}
 
         {complete && <Button kind="soft" label={t.reviewMore} onPress={() => router.push('/quran')} />}
