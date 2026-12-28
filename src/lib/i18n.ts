@@ -20,7 +20,8 @@ const en = {
   pageOf: (a: string, b: string) => `${a} of ${b}`,
   complete: 'All done for today',
   completeSub: 'Anything more you review still counts.',
-  upNext: 'To review',
+  // The label over the page count on Today's card.
+  upNext: 'Remaining',
   reviewedToday: 'Done today',
   reviewMore: 'Review more',
   page: (n: string) => `Page ${n}`,
