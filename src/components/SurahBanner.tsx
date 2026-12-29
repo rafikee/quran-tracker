@@ -31,7 +31,8 @@ export function SurahBanner({ name, width, height, fontSize, theme }: Props) {
         <Polygon points={frame(4)} fill="none" stroke={theme.bannerLine} strokeWidth={0.6} />
       </Svg>
       {/* The mushaf's own naskh, the same face as the verses, in the app's green. */}
-      <Text style={{ color: theme.accent, fontFamily: MUSHAF_FONT, fontSize: fontSize * 1.05, lineHeight: height, writingDirection: 'rtl' }}>سورة {name}</Text>
+      {/* Sized to its frame, so the phone's text size setting is not applied. */}
+      <Text allowFontScaling={false} style={{ color: theme.accent, fontFamily: MUSHAF_FONT, fontSize: fontSize * 1.05, lineHeight: height, writingDirection: 'rtl' }}>سورة {name}</Text>
     </View>
   );
 }
