@@ -220,8 +220,9 @@ export default function Settings() {
             <Card style={styles.rowCard}>
               {/* With every page in, one line says so, and the size is all that is left to tell. */}
               <View style={styles.row}>
-                <Txt style={{ flex: 1 }}>{usage.pages === PAGE_COUNT ? t.fontsAllDone : t.fontsDownloaded}</Txt>
-                <Txt color="textSoft">
+                {/* When the two do not fit side by side, the count wraps. The label is never broken inside a word. */}
+                <Txt style={{ flexGrow: 1 }}>{usage.pages === PAGE_COUNT ? t.fontsAllDone : t.fontsDownloaded}</Txt>
+                <Txt color="textSoft" style={{ flexShrink: 1 }}>
                   {usage.pages === PAGE_COUNT
                     ? t.fontsSize(mb(usage.bytes))
                     : t.fontsCount(i18n.n(usage.pages), mb(usage.bytes))}
