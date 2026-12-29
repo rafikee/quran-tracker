@@ -24,6 +24,13 @@ const variants = {
   label: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
 } satisfies Record<string, TextStyle>;
 
+// The phone's text size setting is followed, up to a limit. The screens are built from rows and
+// controls of a set height, and past these limits labels were cut short and headings took over
+// the screen. Large type has less room to grow than small type.
+const LARGEST = { title: 1.2, heading: 1.3, body: 1.4, bodyBold: 1.4, small: 1.4, label: 1.4 } satisfies Record<keyof typeof variants, number>;
+/** For text inside a control of a set size, such as a button or a segment. */
+export const LARGEST_IN_CONTROL = 1.2;
+
 type TxtProps = TextProps & {
   variant?: keyof typeof variants;
   color?: keyof Theme;
@@ -49,6 +56,7 @@ export function Txt({ variant = 'body', color = 'text', center, style, ...rest }
   };
   return (
     <Text
+      maxFontSizeMultiplier={LARGEST[variant]}
       {...rest}
       style={[
         base,
@@ -94,7 +102,7 @@ export function Button({ label, kind = 'primary', style, disabled, ...rest }: Bu
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
         style,
       ]}>
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={LARGEST_IN_CONTROL} style={[styles.buttonText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -120,6 +128,7 @@ export function Segmented<T extends string | number>({ options, value, onChange 
             style={[styles.segment, on && { backgroundColor: theme.chosen }, on && styles.segmentOn]}>
             <Text
               numberOfLines={1}
+              maxFontSizeMultiplier={LARGEST_IN_CONTROL}
               style={{ color: on ? theme.text : theme.textSoft, fontWeight: on ? '600' : '500', fontSize: 15 }}>
               {o.label}
             </Text>

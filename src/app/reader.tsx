@@ -24,7 +24,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { MushafPage } from '@/components/MushafPage';
 import { SurahBanner } from '@/components/SurahBanner';
 import { UndoToast } from '@/components/Overlays';
-import { Button, Segmented, Txt } from '@/components/ui';
+import { Button, LARGEST_IN_CONTROL, Segmented, Txt } from '@/components/ui';
 import { segKey } from '@/lib/engine';
 import { useReview, useToggleReviewed } from '@/lib/hooks';
 import { arDigits, useI18n } from '@/lib/i18n';
@@ -329,7 +329,7 @@ export default function Reader() {
             <OptionsIcon color={theme.text} />
           </Pressable>
         </View>
-        <Txt variant="small" color="textSoft" center numberOfLines={1} style={styles.barTitle}>
+        <Txt variant="small" color="textSoft" center numberOfLines={1} maxFontSizeMultiplier={LARGEST_IN_CONTROL} style={styles.barTitle}>
           {title}
           {' · '}
           {i18n.n(current)}
@@ -360,7 +360,7 @@ export default function Reader() {
                   <Path d="M4 7.2l2.1 2.1L10 5.2" stroke={theme.onAccent} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 )}
               </Svg>
-              <Txt style={{ fontSize: 13, fontWeight: '500', color: done ? theme.accent : theme.text }}>{t.reviewed}</Txt>
+              <Txt maxFontSizeMultiplier={LARGEST_IN_CONTROL} style={{ fontSize: 13, fontWeight: '500', color: done ? theme.accent : theme.text }}>{t.reviewed}</Txt>
             </Pressable>
           )}
         </View>
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 30,
+    minHeight: 30,
     paddingHorizontal: 10,
     borderRadius: 15,
     borderWidth: 1.2,
