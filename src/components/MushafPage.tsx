@@ -38,6 +38,11 @@ type Props = {
 
 const FAINT = 0.28;
 
+// Every size on this page is worked out from the width of the screen, so that each
+// line meets both margins. The phone's own text size setting must not be applied on
+// top: with larger text switched on, every line grew past the margins and ran over
+// the pages on either side. So each piece of text here has allowFontScaling off.
+
 // iOS cuts a piece of text off at the edge of its box, and in a mushaf typeface a
 // word's ink often reaches past its box: an alif tucked over the end of the word
 // before it, a tail under the next line. So every word is drawn in a box with room
@@ -124,7 +129,7 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
       const surah = basmalaSurah(next?.[0] === 't' ? (next[3] as [number, string])[0] : undefined);
       return (
         <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(surah) && { opacity: FAINT }]}>
-          <Text style={{ fontFamily: MUSHAF_FONT, fontSize: size, lineHeight, color: theme.text, writingDirection: 'rtl' }}>
+          <Text allowFontScaling={false} style={{ fontFamily: MUSHAF_FONT, fontSize: size, lineHeight, color: theme.text, writingDirection: 'rtl' }}>
             {mushaf.basmala}
           </Text>
         </View>
@@ -172,6 +177,7 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
             {run.words.map((w) => (
               <Text
                 key={w.key}
+                allowFontScaling={false}
                 pointerEvents="none"
                 accessibilityElementsHidden={run.covered}
                 style={[
@@ -206,6 +212,7 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
       return (
         <View key={key} style={[styles.line, { height: lineHeight }, !surahInReview(surah) && { opacity: FAINT }]}>
           <Text
+            allowFontScaling={false}
             accessibilityLabel={mushaf.basmala}
             style={{
               fontFamily: families.basmala,
@@ -257,6 +264,7 @@ export const MushafPage = memo(function MushafPage({ page, width, height, theme,
             {run.words.map((w) => (
               <Text
                 key={w.key}
+                allowFontScaling={false}
                 pointerEvents="none"
                 accessibilityElementsHidden
                 importantForAccessibility="no"
